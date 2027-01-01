@@ -35,6 +35,7 @@ web/                        React + Vite UI
   src/components/editors/     String, Hash, List, Set, ZSet, Stream editors
   src/api/                    Typed fetch client for the API
   e2e/smoke.cjs               Playwright end-to-end smoke test
+  scripts/demo/               Scripted 30-second demo-video recorder + Redis seed
 ```
 
 The browser never talks to Redis directly. Each API request carries its own connection details; the API keeps a connection multiplexer per server and never persists credentials.
@@ -98,6 +99,34 @@ SMOKE_REDIS_CONTAINER=redis-client-test npm run smoke
 Environment overrides: `SMOKE_URL`, `SMOKE_REDIS_HOST`, `SMOKE_REDIS_PORT`, `SMOKE_REDIS_CONTAINER` (empty string skips direct Redis checks), `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `SMOKE_SCREENSHOTS`.
 
 The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point it at a throwaway instance.
+
+## Demo videos
+
+`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions and a highlighted click cursor; no audio.
+
+| Clip | Covers |
+|---|---|
+| `00-overview.mp4` | End-to-end tour: browse, JSON format, TTL, delete guard |
+| `01-connect-to-redis.mp4` | Connection dialog, header details, database switch |
+| `02-search-and-filter-keys.mp4` | Pattern search, type filter, rescan, paging |
+| `03-strings.mp4` | Read, edit, JSON format, save |
+| `04-hashes.mp4` | Edit field, set field, guarded delete |
+| `05-lists.mp4` | Edit item, push head/tail, guarded delete |
+| `06-sets.mp4` | Add member, guarded remove |
+| `07-sorted-sets.mp4` | Update score, add member, guarded remove |
+| `08-streams.mp4` | Read-only stream entries and refresh |
+| `09-expiration-ttl.mp4` | Presets, no expiration (PERSIST), custom TTL |
+| `10-delete-safety.mp4` | Exact-name confirmation before delete |
+
+```bash
+# API on :5195, web dev server on :5174, Redis container + ffmpeg on PATH
+cd web
+npm run demo:videos                 # all clips -> web/recordings/*.mp4
+npm run demo:videos -- 03 09        # only clips matching 03 or 09
+npm run demo:seed                   # just (re)seed the demo data
+```
+
+Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`. Recordings are written to `web/recordings/` and are git-ignored; the storyboard lives in `web/scripts/demo/record.cjs`.
 
 ## Continuous integration
 

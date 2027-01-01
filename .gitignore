@@ -21,3 +21,6 @@ appsettings.*.local.json
 node_modules/
 web/dist/
 web/e2e/artifacts/
+
+# Generated demo videos
+web/recordings/

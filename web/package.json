@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "smoke": "node e2e/smoke.cjs"
+    "smoke": "node e2e/smoke.cjs",
+    "demo:seed": "node scripts/demo/seed.cjs",
+    "demo:videos": "node scripts/demo/record.cjs"
   },
   "dependencies": {
     "lucide-react": "^1.95.0",
