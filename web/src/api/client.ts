@@ -80,6 +80,10 @@ export const api = {
     return post('/key/create', { connection, ...input });
   },
 
+  renameKey(connection: ConnectionConfig, key: string, newKey: string): Promise<{ ok: boolean }> {
+    return post('/key/rename', { connection, key, newKey });
+  },
+
   saveString(
     connection: ConnectionConfig,
     key: string,

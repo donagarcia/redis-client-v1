@@ -6,6 +6,7 @@ import {
   Copy,
   Database,
   Loader2,
+  Pencil,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ import { cn, formatBytes, pluralize, TYPE_META } from '../lib/format';
 import { useToast } from './Toast';
 import { TtlPill } from './TtlPill';
 import { DeleteKeyDialog } from './DeleteKeyDialog';
+import { RenameKeyDialog } from './RenameKeyDialog';
 import { TtlDialog } from './TtlDialog';
 import { StringEditor } from './editors/StringEditor';
 import { HashEditor } from './editors/HashEditor';
@@ -29,9 +31,10 @@ interface KeyDetailProps {
   onKeyRead: (data: KeyRead) => void;
   onKeyGone: (keyName: string) => void;
   onDeleted: (keyName: string) => void;
+  onRenamed: (oldName: string, newName: string) => void;
 }
 
-export function KeyDetail({ connection, keyName, onKeyRead, onKeyGone, onDeleted }: KeyDetailProps) {
+export function KeyDetail({ connection, keyName, onKeyRead, onKeyGone, onDeleted, onRenamed }: KeyDetailProps) {
   const toast = useToast();
   const [data, setData] = useState<KeyRead | null>(null);
   const [readAt, setReadAt] = useState(0);
@@ -41,6 +44,7 @@ export function KeyDetail({ connection, keyName, onKeyRead, onKeyGone, onDeleted
   const [ttlBusy, setTtlBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(
@@ -71,6 +75,7 @@ export function KeyDetail({ connection, keyName, onKeyRead, onKeyGone, onDeleted
     setError(null);
     setTtlOpen(false);
     setDeleteOpen(false);
+    setRenameOpen(false);
     setCopied(false);
     void load();
   }, [load]);
@@ -183,6 +188,15 @@ export function KeyDetail({ connection, keyName, onKeyRead, onKeyGone, onDeleted
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
+            <button
+              type="button"
+              className="icon-btn -mt-0.5 shrink-0"
+              onClick={() => setRenameOpen(true)}
+              aria-label="Rename key"
+              title="Rename key"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <TtlPill pttlMs={data.pttlMs} readAt={readAt} />
@@ -254,6 +268,16 @@ export function KeyDetail({ connection, keyName, onKeyRead, onKeyGone, onDeleted
         </div>
       </div>
 
+      <RenameKeyDialog
+        open={renameOpen}
+        connection={connection}
+        keyName={data.key}
+        onClose={() => setRenameOpen(false)}
+        onRenamed={(oldName, newName) => {
+          setRenameOpen(false);
+          onRenamed(oldName, newName);
+        }}
+      />
       <TtlDialog
         open={ttlOpen}
         keyName={data.key}

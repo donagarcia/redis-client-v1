@@ -186,6 +186,17 @@ export default function App() {
     [removeKeyFromList],
   );
 
+  const handleRenamed = useCallback(
+    (oldName: string, newName: string) => {
+      setKeys((previous) =>
+        previous.map((item) => (item.key === oldName ? { ...item, key: newName } : item)),
+      );
+      setSelectedKey((current) => (current === oldName ? newName : current));
+      toast.success(`Renamed "${oldName}" to "${newName}".`);
+    },
+    [toast],
+  );
+
   function handleDbChange(db: number) {
     if (!config) return;
     void connect({ ...config, db }, rememberPassword);
@@ -316,6 +327,7 @@ export default function App() {
                   onKeyRead={handleKeyRead}
                   onKeyGone={handleKeyGone}
                   onDeleted={handleDeleted}
+                  onRenamed={handleRenamed}
                 />
               </div>
             </div>

@@ -19,8 +19,19 @@ public static class RedisEndpoints
         """;
 
     /// <summary>
-    /// Creates a key only when it does not already exist, so "New key" can never overwrite data.
-    /// ARGV: [type, value1, value2, ttlSeconds]. value1/value2 depend on type.
+    /// Renames an existing key without overwriting a destination key. Preserves TTL and type.
+    /// Returns -1 if the source is missing, 0 if the destination exists, 1 on success.
+    /// </summary>
+    private const string RenameKeyScript = """
+        if redis.call('EXISTS', KEYS[1]) == 0 then return -1 end
+        if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+        redis.call('RENAME', KEYS[1], KEYS[2])
+        return 1
+        """;
+
+    /// <summary>
+    /// Creates a key only when it does not already exist, so "New key" can never overwrite
+    /// data. ARGV: [type, value1, value2, ttlSeconds]. value1/value2 depend on type.
     /// </summary>
     private const string CreateKeyScript = """
         if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
@@ -296,6 +307,24 @@ public static class RedisEndpoints
                 return Results.Ok(new OkResponse(true));
             });
         });
+
+        api.MapPost("/key/rename", (RenameKeyRequest req, RedisConnectionFactory factory, CancellationToken ct) =>
+            WithDb(req.Connection, factory, ct, async db =>
+            {
+                if (!KeyRenaming.TryBuild(req, out var plan, out var error))
+                    return Error(StatusCodes.Status400BadRequest, error!);
+
+                var result = (int)await db.ScriptEvaluateAsync(
+                    RenameKeyScript,
+                    plan!.ToRedisKeys());
+
+                if (result == -1)
+                    return Error(StatusCodes.Status404NotFound, $"Key '{req.Key}' no longer exists.");
+                if (result == 0)
+                    return Error(StatusCodes.Status409Conflict, $"Key '{req.NewKey}' already exists. Choose a different name.");
+
+                return Results.Ok(new OkResponse(true));
+            }));
 
         api.MapPost("/key/string", (SetStringRequest req, RedisConnectionFactory factory, CancellationToken ct) =>
             WithDb(req.Connection, factory, ct, async db =>

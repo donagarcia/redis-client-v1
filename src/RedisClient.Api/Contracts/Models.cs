@@ -59,6 +59,13 @@ public sealed record SetTtlRequest
     public long? TtlSeconds { get; init; }
 }
 
+public sealed record RenameKeyRequest
+{
+    public ConnectionRequest Connection { get; init; } = new();
+    public string Key { get; init; } = "";
+    public string NewKey { get; init; } = "";
+}
+
 public sealed record DeleteKeyRequest
 {
     public ConnectionRequest Connection { get; init; } = new();
