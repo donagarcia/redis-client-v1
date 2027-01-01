@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "smoke": "node e2e/smoke.cjs",
     "demo:seed": "node scripts/demo/seed.cjs",
+    "demo:screenshots": "node scripts/demo/screenshots.cjs",
     "demo:videos": "node scripts/demo/record.cjs",
     "demo:narrate": "node scripts/demo/narrate.cjs",
     "demo:all": "node scripts/demo/record.cjs && node scripts/demo/narrate.cjs --publish"

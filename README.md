@@ -10,6 +10,16 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 16 
 
 Deploying it for a team? See the [Production deployment guide](docs/PRODUCTION_DEPLOYMENT.md).
 
+## Screenshots
+
+| **Light mode: key browser and hash editor** | **Light mode: nested key hierarchy** |
+| --- | --- |
+| ![Light mode showing the user:1 hash and Stage/QA connection](docs/screenshots/light-overview.png) | ![Light mode showing demo* keys grouped into nested folders](docs/screenshots/light-key-hierarchy.png) |
+| **Dark mode: formatted JSON** | **Delete guard: type the exact key name** |
+| ![Dark mode showing pretty-printed JSON for config:json](docs/screenshots/dark-json-editor.png) | ![Delete dialog requesting the exact key name before enabling delete](docs/screenshots/delete-confirmation.png) |
+
+All four are captured from the deterministic demo seed with `npm run demo:screenshots` from `web/` while the local stack is running.
+
 ## What it does
 
 | Area | Capability |
@@ -53,7 +63,7 @@ web/                        React + Vite UI
   src/components/editors/     String, Hash, List, Set, ZSet, Stream editors
   src/api/                    Typed fetch client for the API
   e2e/smoke.cjs               Playwright end-to-end smoke test
-  scripts/demo/               Scripted 30-second demo-video recorder, voice-over narrator, and Redis seed
+  scripts/demo/               Scripted 30-second demo-video recorder, voice-over narrator, README screenshot capture, and Redis seed
 scripts/dev-up.sh           One-command local start: Redis + API + UI
 scripts/smoke-containers.sh End-to-end smoke test for the production container stack
 compose.prod.yml            Hardened API + web container stack for shared/internal deployments
@@ -61,6 +71,7 @@ web/Dockerfile, web/nginx.conf  Production UI image and its reverse-proxy config
 .env.production.example     Example environment settings for compose.prod.yml
 docs/PRODUCTION_DEPLOYMENT.md  TLS/auth ingress, hardening, operations, troubleshooting
 docs/demo-videos/           Pre-recorded 30-second demo clips linked from this README
+docs/screenshots/           README stills (light and dark) captured from the demo seed
 ```
 
 The browser never talks to Redis directly. Each API request carries its own connection details; the API keeps a connection multiplexer per server and never persists credentials.
@@ -177,7 +188,7 @@ As noted above, the smoke test flushes and reseeds the target Redis database (`F
 
 ## Demo videos
 
-`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions, a highlighted click cursor, and a female AI voice-over (Microsoft `en-US-AvaNeural` via `edge-tts`) that narrates the actions on screen. The pre-recorded MP4s are checked in under [`docs/demo-videos/`](docs/demo-videos/) — click any clip name below to download or play it.
+`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions, a highlighted click cursor, and a female AI voice-over (Microsoft `en-US-AvaNeural` via `edge-tts`) that narrates the actions on screen. The same directory also captures the static README screenshots. The pre-recorded MP4s are checked in under [`docs/demo-videos/`](docs/demo-videos/) — click any clip name below to download or play it.
 
 | Clip | Length | Covers |
 |---|---|---|
@@ -207,10 +218,11 @@ npm run demo:narrate                # add the voice-over to every recorded clip
 npm run demo:narrate -- 03          # narrate selected clips
 npm run demo:narrate -- --publish   # ...and copy them to docs/demo-videos/
 npm run demo:all                    # record all clips, narrate, and publish
+npm run demo:screenshots            # recapture the README stills -> docs/screenshots/
 npm run demo:seed                   # just (re)seed the demo data
 ```
 
-Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER` (default `redis-client-test`; empty string uses local `redis-cli`), `DEMO_REDIS_HOST`, `DEMO_REDIS_PORT`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `DEMO_VOICE` (default `en-US-AvaNeural`), `DEMO_VOICE_RATE` (default `-4%`), `DEMO_TTS` (default `edge-tts`). Recordings are written to `web/recordings/` and are git-ignored (published copies live in `docs/demo-videos/`); the storyboard lives in `web/scripts/demo/record.cjs` and the narration script in `web/scripts/demo/narrate.cjs`. Narrating needs `edge-tts` on PATH (`pip install edge-tts`); the voice-over is trimmed or lightly sped up to finish inside 30 seconds, then padded with silence to exactly 30.000s.
+Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER` (default `redis-client-test`; empty string uses local `redis-cli`), `DEMO_REDIS_HOST`, `DEMO_REDIS_PORT`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `DEMO_VOICE` (default `en-US-AvaNeural`), `DEMO_VOICE_RATE` (default `-4%`), `DEMO_TTS` (default `edge-tts`). Screenshot capture honors `DEMO_BASE_URL` and `SCREENSHOT_OUT_DIR` (default `docs/screenshots/`). Recordings are written to `web/recordings/` and are git-ignored (published copies live in `docs/demo-videos/`); the storyboard lives in `web/scripts/demo/record.cjs`, the screenshot script in `web/scripts/demo/screenshots.cjs`, and the narration script in `web/scripts/demo/narrate.cjs`. Narrating needs `edge-tts` on PATH (`pip install edge-tts`); the voice-over is trimmed or lightly sped up to finish inside 30 seconds, then padded with silence to exactly 30.000s.
 
 ## Continuous integration
 
