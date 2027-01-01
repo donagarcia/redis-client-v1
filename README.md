@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/donagarcia/redis-client-v1/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/donagarcia/redis-client-v1/actions/workflows/ci.yml)
 
-A fast, local-first Redis inspector and editor. Point it at a Redis server, search keys by pattern or type, read values of any type, and make small operational changes — edit values, change expirations, delete keys — without the usual client ceremony.
+A fast, local-first Redis inspector and editor. Point it at a Redis server, browse keys in a nested folder tree, read and edit values of any type, create and rename keys, and make small operational changes — change expirations, delete keys, label Stage/QA vs Production connections — without the usual client ceremony.
 
 Built with **ASP.NET Core (.NET 10)** + **StackExchange.Redis** on the API side and **React 19 + TypeScript + Vite + Tailwind CSS 4** on the UI.
 
-Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 scripted 30-second clips you can regenerate locally.
+Want a tour first? [Demo videos](#demo-videos) covers every major feature in 16 scripted 30-second clips you can regenerate locally.
 
 ## What it does
 
@@ -24,7 +24,7 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 
 | Streams | Read-only view of newest entries (field/value pairs) — editing is intentionally out of scope for v1 |
 | Expiration | Change TTL with presets (1m, 5m, 1h, 1d, 7d) or a custom number of seconds; remove expiry with `PERSIST` |
 | Delete key | "Danger guard": the delete button stays disabled until you type the exact key name; the server independently checks that `confirm == key` |
-| Connections | Host/port/db, optional username, password, SSL, and allow-self-signed. Password is kept in memory for the tab only; "Remember password on this device" is opt-in (`localStorage`) |
+| Connections | Host/port/db, optional environment label (Development, Stage/QA, Integration, Production — or any custom name) saved with the connection and shown in the header, optional username, password, SSL, and allow-self-signed. Password is kept in memory for the tab only; "Remember password on this device" is opt-in (`localStorage`) |
 | UX | Accessible labels and keyboard-visible focus rings, lightweight toasts, error states for unreachable servers and wrong types, responsive layout with a mobile back button |
 | Theme | Light and dark modes, with light as the default. The header toggle saves your choice in `localStorage`; an inline script applies dark mode before first paint so reloads don't flash |
 
@@ -52,38 +52,52 @@ web/                        React + Vite UI
   src/api/                    Typed fetch client for the API
   e2e/smoke.cjs               Playwright end-to-end smoke test
   scripts/demo/               Scripted 30-second demo-video recorder, voice-over narrator, and Redis seed
+scripts/dev-up.sh           One-command local start: Redis + API + UI
 docs/demo-videos/           Pre-recorded 30-second demo clips linked from this README
 ```
 
 The browser never talks to Redis directly. Each API request carries its own connection details; the API keeps a connection multiplexer per server and never persists credentials.
 
-## Run it locally
+## Quick start
 
-Prerequisites: .NET SDK 10 (pinned in `global.json` to 10.0.405), Node 20+, and a Redis server (Docker is fine).
+Prerequisites: **Git**, **Docker**, **.NET SDK 10** (pinned in `global.json` to 10.0.405), and **Node 20+** (includes npm).
 
 ```bash
-# 1. A Redis to play with
+git clone https://github.com/donagarcia/redis-client-v1.git
+cd redis-client-v1
+./scripts/dev-up.sh
+```
+
+That one command starts a throwaway Redis on `:6379`, the API on `:5195`, and the UI on `:5174`. The first run also installs the web dependencies. Open **http://localhost:5174**, enter `localhost` / `6379`, optionally label it `Stage/QA`, and connect. Press **Ctrl+C** in the terminal to stop the UI; the script also stops the API and removes the Redis container.
+
+No Docker? Start any Redis 7+ on `localhost:6379`, then run the API and UI manually.
+
+<details>
+<summary>Manual startup (three terminals)</summary>
+
+```bash
+# Terminal 1 — Redis (skip if you already have one on :6379)
 docker run --rm -d --name redis-client-test -p 6379:6379 redis:7
 
-# 2. API on :5195
+# Terminal 2 — API on :5195
 dotnet run --project src/RedisClient.Api --urls http://localhost:5195
 
-# 3. Web UI on :5174 (proxies /api to :5195)
+# Terminal 3 — UI on :5174 (Vite proxies /api to :5195)
 cd web
 npm install
 npm run dev
 ```
 
-Open http://localhost:5174, enter `localhost` / `6379`, and connect.
+</details>
 
-To try the production bundle instead, run `npm run build && npm run preview` in `web/` (preview serves on :4173; add `-- --port 5174` to reuse the API proxy port).
+To try the production bundle instead, run `npm run build && npm run preview` in `web/` (preview serves on `:4173`; add `-- --port 5174` to reuse the API proxy port).
 
 ## API
 
 All endpoints are `POST` and accept JSON. Every request includes a `connection` object:
 
 ```json
-{ "connection": { "host": "localhost", "port": 6379, "db": 0 } }
+{ "connection": { "host": "localhost", "port": 6379, "db": 0, "environment": "Stage/QA" } }
 ```
 
 | Endpoint | Purpose |
@@ -145,7 +159,7 @@ As noted above, the smoke test flushes and reseeds the target Redis database (`F
 | Clip | Length | Covers |
 |---|---|---|
 | [`00-overview.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/00-overview.mp4) | 30s | End-to-end tour: browse, JSON format, TTL, delete guard |
-| [`01-connect-to-redis.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/01-connect-to-redis.mp4) | 30s | Connection dialog, header details, database switch |
+| [`01-connect-to-redis.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/01-connect-to-redis.mp4) | 30s | Connection dialog, environment label, header details, database switch |
 | [`02-search-and-filter-keys.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/02-search-and-filter-keys.mp4) | 30s | Pattern search, type filter, rescan, paging |
 | [`03-strings.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/03-strings.mp4) | 30s | Read, edit, JSON format, save |
 | [`04-hashes.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/04-hashes.mp4) | 30s | Edit field, set field, guarded delete |
@@ -156,6 +170,10 @@ As noted above, the smoke test flushes and reseeds the target Redis database (`F
 | [`09-expiration-ttl.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/09-expiration-ttl.mp4) | 30s | Presets, no expiration (PERSIST), custom TTL |
 | [`10-delete-safety.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/10-delete-safety.mp4) | 30s | Cancel path, locked Delete until the exact key is typed |
 | [`11-theme-toggle.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/11-theme-toggle.mp4) | 30s | Light default, header toggle, dark cards/dialogs, persistence across reload |
+| [`12-key-hierarchy.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/12-key-hierarchy.mp4) | 30s | Wildcard scope, nested prefix folders, collapse/expand, separator families |
+| [`13-create-key.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/13-create-key.mp4) | 30s | New key dialog, type-specific fields, TTL preset, atomic create |
+| [`14-rename-key.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/14-rename-key.mp4) | 30s | Rename with collision guard, TTL preserved, atomic move |
+| [`15-environments.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/15-environments.mp4) | 30s | Stage/QA and Integration labels saved with the connection, header badge, survives reload |
 
 ```bash
 # API on :5195, web dev server on :5174, Redis container + ffmpeg on PATH
