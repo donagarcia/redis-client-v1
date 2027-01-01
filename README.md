@@ -109,7 +109,9 @@ docker compose -f compose.prod.yml up -d --build
 curl -fsS http://127.0.0.1:8080/health
 ```
 
-To verify the built containers end to end — health, SPA routing, host filtering, security headers, and a Redis write/read/scan/delete round trip through the `/api` proxy — run `./scripts/smoke-containers.sh` (it starts an isolated copy of the stack plus an ephemeral Redis on `127.0.0.1:8080`, then removes both).
+`ALLOWED_HOSTS` uses ASP.NET Core's semicolon-separated format, e.g. `redis.example.internal;redis.internal` (a comma-separated value is treated as one literal host and rejects every request).
+
+To verify the built containers end to end — health, SPA routing, host filtering, security headers, container hardening, and a Redis write/read/scan/delete round trip through the `/api` proxy — run `./scripts/smoke-containers.sh` (it starts an isolated copy of the stack plus an ephemeral Redis on `127.0.0.1:8080`, then removes both). It requires Docker, `curl`, and `python3`; set `SMOKE_SKIP_BUILD=1` to reuse already-built local images, or override `SMOKE_PROJECT` / `SMOKE_REDIS_IMAGE` as needed.
 
 The full guide covers ingress/TLS options, image publishing, configuration, network and Redis hardening, monitoring, updates, and troubleshooting: [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md).
 
@@ -217,7 +219,7 @@ Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a re
 - **API build** — `dotnet restore` + `dotnet build -c Release` on .NET 10
 - **Web build** — `npm ci` + `npm run test:unit` + `npm run build` (TypeScript check + Vite production build) on Node 22
 - **Docker build (API, Web)** — validates `compose.prod.yml` with `docker compose config --quiet` and builds both production container images with Buildx and GitHub Actions layer caching; images are not pushed
-- **Docker smoke test** — loads the built images, starts the production stack with an ephemeral Redis attached to its internal network, and runs `scripts/smoke-containers.sh` (health, UI/SPA fallback, security headers, `ALLOWED_HOSTS` filtering, and Redis create/read/scan/delete through the nginx proxy)
+- **Docker smoke test** — loads the built images, starts the production stack with an ephemeral Redis attached to its internal network, and runs `scripts/smoke-containers.sh` (health, UI/SPA fallback, security headers, container hardening checks, `ALLOWED_HOSTS` filtering, and Redis create/read/scan/delete through the nginx proxy)
 
 The Playwright browser smoke test (`web/e2e/smoke.cjs`) is still run locally against a dev server rather than in CI.
 
