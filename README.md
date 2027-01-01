@@ -107,7 +107,7 @@ Errors come back as `{ "error": "..." }` with a non-2xx status.
 
 ## Unit tests
 
-`tests/RedisClient.Api.Tests` contains xUnit tests for the pure key-creation and key-rename validation logic (supported types, required fields, TTL rules, score handling, rename guards, and culture-invariant formatting). They run without Redis or a browser:
+`tests/RedisClient.Api.Tests` contains xUnit tests for the pure key-creation, key-rename, and key-delete validation logic (supported types, required fields, TTL rules, score handling, rename guards, exact-name delete confirmation, and culture-invariant formatting). They run without Redis or a browser:
 
 ```bash
 dotnet test

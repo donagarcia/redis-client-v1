@@ -372,12 +372,10 @@ public static class RedisEndpoints
         api.MapPost("/key/delete", (DeleteKeyRequest req, RedisConnectionFactory factory, CancellationToken ct) =>
             WithDb(req.Connection, factory, ct, async db =>
             {
-                if (string.IsNullOrEmpty(req.Key))
-                    return Error(StatusCodes.Status400BadRequest, "Key is required.");
-                if (!string.Equals(req.Confirm, req.Key, StringComparison.Ordinal))
-                    return Error(StatusCodes.Status400BadRequest, "Confirmation does not match the key name; delete aborted.");
+                if (!KeyDeletion.TryBuild(req, out var plan, out var error))
+                    return Error(StatusCodes.Status400BadRequest, error!);
 
-                var deleted = await db.KeyDeleteAsync(req.Key);
+                var deleted = await db.KeyDeleteAsync(plan!.ToRedisKey());
                 return Results.Ok(new OkResponse(deleted));
             }));
 
