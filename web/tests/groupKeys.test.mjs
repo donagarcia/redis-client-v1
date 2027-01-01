@@ -364,3 +364,74 @@ test('leaves non-colon keys with no separator flat', () => {
     ['plain2026', 'plain2027'],
   );
 });
+
+test('nests demo* search results into folders per separator and deeper segments', () => {
+  const entries = groupKeys(
+    [
+      key('demo:orders:2026'),
+      key('demo:orders:2027'),
+      key('demo_orders_2026'),
+      key('demo_orders_2027'),
+      key('demo-orders-2026'),
+      key('demo-orders-2027'),
+      key('demo|orders|2026'),
+      key('demo|orders|2027'),
+    ],
+    'demo*',
+  );
+
+  assert.equal(entries.length, 1);
+  const root = entries[0];
+  assert.equal(root.kind, 'group');
+  assert.equal(root.label, 'demo');
+  assert.equal(root.keys.length, 8);
+  assert.deepEqual(
+    root.children.map((child) => (child.kind === 'group' ? child.label : child.summary.key)),
+    [':orders', '_orders', '-orders', '|orders'],
+  );
+  for (const child of root.children) {
+    assert.equal(child.kind, 'group');
+    assert.deepEqual(
+      child.children.map((leaf) =>
+        leaf.kind === 'key'
+          ? ['key', rowLabel(leaf.summary, child.prefix)]
+          : ['group', leaf.label],
+      ),
+      [
+        ['key', '2026'],
+        ['key', '2027'],
+      ],
+    );
+  }
+});
+
+test('nests multiple shared segments recursively under a prefix search', () => {
+  const entries = groupKeys(
+    [
+      key('app:orders:2026:jan'),
+      key('app:orders:2026:feb'),
+      key('app:orders:2027:jan'),
+    ],
+    'app*',
+  );
+
+  assert.equal(entries.length, 1);
+  const app = entries[0];
+  assert.equal(app.kind, 'group');
+  assert.equal(app.label, 'app');
+  const orders = app.children[0];
+  assert.equal(orders.kind, 'group');
+  assert.equal(orders.label, 'orders');
+  assert.deepEqual(
+    orders.children.map((child) => (child.kind === 'group' ? child.label : child.summary.key)),
+    ['2026', '2027'],
+  );
+  const twentySix = orders.children[0];
+  assert.deepEqual(
+    twentySix.children.map((leaf) =>
+      leaf.kind === 'key' ? rowLabel(leaf.summary, twentySix.prefix) : leaf.label,
+    ),
+    ['jan', 'feb'],
+  );
+});
+

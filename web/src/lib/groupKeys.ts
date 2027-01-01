@@ -2,7 +2,18 @@ import type { KeySummary } from '../api/types';
 
 /** One row in the sidebar keys list: either an individual key or a collapsible prefix group. */
 export type KeyListEntry =
-  | { kind: 'group'; id: string; label: string; keys: KeySummary[] }
+  | {
+      kind: 'group';
+      id: string;
+      /** Full literal prefix this folder represents (used to shorten child labels). */
+      prefix: string;
+      /** Display label, relative to the parent folder when nested. */
+      label: string;
+      /** Every key in this folder and its descendants, in encounter order. */
+      keys: KeySummary[];
+      /** Child folders and leaf keys, nested by deeper separator segments. */
+      children: KeyListEntry[];
+    }
   | { kind: 'key'; summary: KeySummary };
 
 const GLOB_META = /[*?[]/;
@@ -39,14 +50,113 @@ function splitAtLastSeparator(key: string): { prefix: string; leaf: string } | n
   return null;
 }
 
+interface SegmentToken {
+  /** Separator plus next segment, e.g. `:orders` under `demo`. */
+  token: string;
+  /** Next segment alone, e.g. `orders`. */
+  segment: string;
+  /** Full literal prefix through that segment, e.g. `demo:orders`. */
+  prefix: string;
+  /** True when the key ends at this segment, making it a leaf in the current folder. */
+  leaf: boolean;
+}
+
+function nextSegment(key: string, parentPrefix: string): SegmentToken | null {
+  if (!key.startsWith(parentPrefix) || key.length <= parentPrefix.length) return null;
+
+  const start = parentPrefix.length;
+  if (!isSeparator(key[start])) return null;
+
+  let end = start + 1;
+  while (end < key.length && !isSeparator(key[end])) end += 1;
+
+  return {
+    token: key.slice(start, end),
+    segment: key.slice(start + 1, end),
+    prefix: key.slice(0, end),
+    leaf: end === key.length,
+  };
+}
+
+/**
+ * Builds the child rows for a folder. Keys that share the next separator-delimited
+ * segment become nested folders; keys that end at that segment are leaf rows.
+ * The separator is part of each branch identity, so `demo:orders`, `demo_orders`,
+ * `demo-orders`, and `demo|orders` stay distinct folders when they coexist.
+ */
+function buildChildEntries(members: KeySummary[], parentPrefix: string): KeyListEntry[] {
+  interface Branch {
+    token: string;
+    segment: string;
+    prefix: string;
+    members: KeySummary[];
+  }
+
+  const branches = new Map<string, Branch>();
+  const order: Array<{ kind: 'leaf'; summary: KeySummary } | { kind: 'branch'; prefix: string }> = [];
+
+  for (const summary of members) {
+    const part = nextSegment(summary.key, parentPrefix);
+    if (!part || part.leaf) {
+      order.push({ kind: 'leaf', summary });
+      continue;
+    }
+
+    let branch = branches.get(part.prefix);
+    if (!branch) {
+      branch = {
+        token: part.token,
+        segment: part.segment,
+        prefix: part.prefix,
+        members: [],
+      };
+      branches.set(part.prefix, branch);
+      order.push({ kind: 'branch', prefix: part.prefix });
+    }
+    branch.members.push(summary);
+  }
+
+  // Sibling folders that resolve to the same display segment need their
+  // separator shown (e.g. `:orders` vs `_orders`) to stay distinguishable.
+  const segmentCounts = new Map<string, number>();
+  for (const branch of branches.values()) {
+    segmentCounts.set(branch.segment, (segmentCounts.get(branch.segment) ?? 0) + 1);
+  }
+
+  const entries: KeyListEntry[] = [];
+  for (const item of order) {
+    if (item.kind === 'leaf') {
+      entries.push({ kind: 'key', summary: item.summary });
+      continue;
+    }
+
+    const branch = branches.get(item.prefix)!;
+    const label =
+      branch.segment.length > 0 && segmentCounts.get(branch.segment) === 1
+        ? branch.segment
+        : branch.token;
+    entries.push({
+      kind: 'group',
+      id: `group:${branch.prefix}`,
+      prefix: branch.prefix,
+      label,
+      keys: branch.members,
+      children: buildChildEntries(branch.members, branch.prefix),
+    });
+  }
+
+  return entries;
+}
+
 /**
  * Groups keys that share a non-alphanumeric-delimited prefix (colon, underscore,
  * hyphen, pipe, slash, dot, and any other punctuation or whitespace).
  *
- * With a wildcard search such as `app:test*`, `app_test*`, or `app-test*`, every
- * result under that literal scope is placed in the group (even a single match).
- * With a bare wildcard or no search, keys are grouped by the prefix before their
- * last separator only when at least two keys share it, so ordinary scans stay flat.
+ * With a wildcard search such as `demo*`, every result under that literal scope
+ * is placed in the root folder (even a single match), and deeper shared segments
+ * become nested folders (`demo` -> `orders` -> `2026`). With a bare wildcard or
+ * no search, keys are grouped by the prefix before their last separator only
+ * when at least two keys share it, so ordinary scans stay flat.
  */
 export function groupKeys(keys: KeySummary[], pattern: string): KeyListEntry[] {
   const trimmed = pattern.trim();
@@ -75,8 +185,10 @@ export function groupKeys(keys: KeySummary[], pattern: string): KeyListEntry[] {
     const groupEntry: KeyListEntry = {
       kind: 'group',
       id: `scope:${scope}`,
+      prefix: scope,
       label: scope,
       keys: grouped,
+      children: buildChildEntries(grouped, scope),
     };
     entries.splice(Math.min(firstGroupedIndex, entries.length), 0, groupEntry);
     return entries;
@@ -111,8 +223,10 @@ export function groupKeys(keys: KeySummary[], pattern: string): KeyListEntry[] {
     entries.push({
       kind: 'group',
       id: `prefix:${parts.prefix}`,
+      prefix: parts.prefix,
       label: parts.prefix,
       keys: members,
+      children: buildChildEntries(members, parts.prefix),
     });
   }
 

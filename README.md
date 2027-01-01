@@ -12,7 +12,7 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 
 
 | Area | Capability |
 | --- | --- |
-| Key browsing | Cursor-based `SCAN` (never `KEYS *`), pattern search with debounce, matching keys grouped into collapsible prefix folders (e.g. `app:test*` groups `app:test:2026` and `app:test:2027` under `app:test`; `:`, `_`, `-`, `|`, `/`, `.`, and other non-alphanumeric separators are supported), filter by Redis type, load-more paging, "Rescan" button to pick up external changes |
+| Key browsing | Cursor-based `SCAN` (never `KEYS *`), pattern search with debounce, matching keys grouped into collapsible, nested prefix folders (e.g. `app:test*` groups `app:test:2026` and `app:test:2027` under `app:test`, while `demo*` nests shared segments at every level, including separate folders for `:`, `_`, `-`, and `|` variants; any non-alphanumeric character is treated as a separator), filter by Redis type, load-more paging, "Rescan" button to pick up external changes |
 | Key summary | Type badge, TTL pill (updates every second), server DB size / version / latency after connecting |
 | Create key | "New" button in the sidebar creates a `string`, `hash`, `list`, `set`, `zset`, or `stream` key with an optional TTL. Creation is atomic and refuses to overwrite an existing key; the new key opens automatically |
 | Rename key | Pencil button beside the key name renames it without overwriting an existing destination; value, type, and remaining TTL move with the key and it stays selected |
@@ -120,7 +120,7 @@ cd web
 npm run test:unit
 ```
 
-They cover wildcard-scope grouping (including a single match under `app:test*`), trailing separators, keys outside the searched scope, first-seen ordering, deep keys, exact searches, empty scans, and non-colon separators (`_`, `-`, `|`, `/`, `.`, `~`, spaces, and other punctuation). Any non-alphanumeric character is treated as a group separator, so grouping is not limited to `:`.
+They cover wildcard-scope grouping (including a single match under `app:test*`), nested folders for shared deeper segments, per-separator sibling folders when `:`, `_`, `-`, and `|` variants coexist, trailing separators, keys outside the searched scope, first-seen ordering, exact searches, empty scans, and non-colon separators (`_`, `-`, `|`, `/`, `.`, `~`, spaces, and other punctuation). Any non-alphanumeric character is treated as a group separator, so grouping is not limited to `:`.
 
 ## Smoke test
 
