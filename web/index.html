@@ -5,6 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="A fast local Redis client: search keys, inspect values, edit, set TTLs, and delete." />
     <title>Redis Client</title>
+    <meta name="theme-color" content="#f8fafc" />
+    <script>
+      // Apply the saved theme before first paint to avoid a light flash for dark-mode users.
+      // Light is the default: only an explicit stored "dark" turns dark mode on.
+      (function () {
+        try {
+          if (window.localStorage.getItem('redis-client-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (error) {
+          // Ignore unavailable storage.
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

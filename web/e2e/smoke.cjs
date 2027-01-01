@@ -126,6 +126,11 @@ async function main() {
     await page.getByRole('heading', { name: 'Select a key to inspect it' }).waitFor({ timeout: 10000 });
     ok('connected and key list loaded');
 
+    // Theme defaults to light on a fresh browser context.
+    assert(!(await page.evaluate(() => document.documentElement.classList.contains('dark'))), 'dark mode was active by default');
+    await page.getByRole('button', { name: 'Switch to dark mode' }).waitFor({ timeout: 5000 });
+    ok('light mode is the default');
+
     // 2. Search narrows the list.
     const search = page.getByLabel('Key search pattern');
     await search.fill('user:*');
@@ -321,6 +326,26 @@ async function main() {
     await keys().getByRole('option', { name: /user:1/ }).click();
     await page.getByRole('heading', { level: 1, name: 'user:1' }).waitFor({ timeout: 8000 });
     await page.screenshot({ path: path.join(SHOTS, '09-desktop.png'), fullPage: false });
+
+    // 14. Theme toggle switches to dark and back, updating document state and storage.
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await page.waitForTimeout(250);
+    const darkState = await page.evaluate(() => ({
+      dark: document.documentElement.classList.contains('dark'),
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      stored: localStorage.getItem('redis-client-theme'),
+    }));
+    assert(darkState.dark && darkState.bodyBg === 'rgb(11, 18, 32)' && darkState.stored === 'dark', `dark toggle did not apply: ${JSON.stringify(darkState)}`);
+    await page.screenshot({ path: path.join(SHOTS, '10-dark.png') });
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await page.waitForTimeout(250);
+    const lightState = await page.evaluate(() => ({
+      dark: document.documentElement.classList.contains('dark'),
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      stored: localStorage.getItem('redis-client-theme'),
+    }));
+    assert(!lightState.dark && lightState.bodyBg === 'rgb(248, 250, 252)' && lightState.stored === 'light', `light toggle did not restore: ${JSON.stringify(lightState)}`);
+    ok('theme toggle switches light <-> dark and persists the choice');
 
     assert(pageErrors.length === 0, `browser reported errors:\n${pageErrors.join('\n')}`);
     ok('no console or page errors');

@@ -9,6 +9,7 @@ import {
   saveConnection,
 } from './lib/format';
 import { ConnectDialog } from './components/ConnectDialog';
+import { ThemeToggle } from './components/ThemeToggle';
 import { KeySidebar } from './components/KeySidebar';
 import { EmptyDetail, KeyDetail } from './components/KeyDetail';
 import { useToast } from './components/Toast';
@@ -214,8 +215,10 @@ export default function App() {
           </div>
         </div>
 
-        {connected && config ? (
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <ThemeToggle />
+          {connected && config ? (
+            <>
             <label className="flex items-center gap-1.5 text-xs text-slate-500" htmlFor="db-select">
               <span className="hidden sm:inline">DB</span>
               <select
@@ -243,13 +246,14 @@ export default function App() {
               <Plug className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Connection</span>
             </button>
-          </div>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-            Not connected
-          </span>
-        )}
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+              Not connected
+            </span>
+          )}
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1">

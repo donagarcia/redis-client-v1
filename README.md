@@ -24,6 +24,7 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 11 
 | Delete key | "Danger guard": the delete button stays disabled until you type the exact key name; the server independently checks that `confirm == key` |
 | Connections | Host/port/db, optional username, password, SSL, and allow-self-signed. Password is kept in memory for the tab only; "Remember password on this device" is opt-in (`localStorage`) |
 | UX | Accessible labels and keyboard-visible focus rings, lightweight toasts, error states for unreachable servers and wrong types, responsive layout with a mobile back button |
+| Theme | Light and dark modes, with light as the default. The header toggle saves your choice in `localStorage`; an inline script applies dark mode before first paint so reloads don't flash |
 
 ## Repo layout
 

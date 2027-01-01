@@ -98,3 +98,144 @@
 .scroll-slim::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ---------------------------------------------------------------------------
+   Dark theme
+   Light is the default; <html class="dark"> is set from src/theme.tsx.
+   Tailwind v4 utilities compile to var(--color-*), so remapping the palette
+   variables here re-themes every component without per-component dark: classes.
+   The overrides are unlayered on purpose so they win over @layer utilities.
+--------------------------------------------------------------------------- */
+html.dark {
+  color-scheme: dark;
+}
+
+.dark {
+  /* Invert the neutral scale: low shades become dark surfaces, high shades text. */
+  --color-slate-50: #0b1220;
+  --color-slate-100: #182234;
+  --color-slate-200: #27354c;
+  --color-slate-300: #3c4c66;
+  --color-slate-400: #8493aa;
+  --color-slate-500: #9aa9bf;
+  --color-slate-600: #b2c0d4;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-slate-950: #f8fafc;
+
+  /* Tinted surfaces become dark tints; keep 700-900 solid for buttons/logo. */
+  --color-teal-50: #0f2d2c;
+  --color-teal-100: #143b39;
+  --color-teal-200: #1a4f4c;
+  --color-teal-600: #2dd4bf;
+  --color-rose-50: #36141b;
+  --color-rose-100: #4a1a24;
+  --color-rose-200: #7f2334;
+  --color-amber-50: #33260f;
+  --color-amber-100: #443214;
+  --color-amber-200: #7c5416;
+  --color-emerald-50: #0e2f24;
+  --color-emerald-100: #134032;
+  --color-emerald-200: #1c644c;
+}
+
+.dark body {
+  background-color: var(--color-slate-50);
+  color: var(--color-slate-800);
+}
+
+/* bg-white is used for cards and chrome; keep text-white for solid buttons. */
+.dark .bg-white {
+  background-color: #121c2e;
+}
+
+/* Components using @apply bg-white compile to var(--color-white), which must stay
+   white for text-white on solid buttons — so give those surfaces their own rule. */
+.dark .card,
+.dark .field,
+.dark .field-mono,
+.dark .btn-secondary {
+  background-color: #121c2e;
+}
+
+/* Unlayered rules beat layered component state styles, so restore their states. */
+.dark .btn-secondary:hover {
+  background-color: var(--color-slate-100);
+}
+.dark .field:disabled,
+.dark .field-mono:disabled {
+  background-color: var(--color-slate-100);
+}
+.dark .btn-danger-ghost {
+  color: #fb7185;
+}
+.dark .btn-danger-ghost:hover {
+  color: #fda4af;
+}
+
+/* Modal scrim must stay dark even though slate-900 is inverted. */
+.dark .bg-slate-900\/35 {
+  background-color: rgb(2 6 23 / 0.66);
+}
+
+.dark .shadow-slate-900\/15,
+.dark .shadow-slate-900\/10 {
+  --tw-shadow-color: rgb(0 0 0 / 0.55);
+}
+
+/* Tinted text on dark tinted surfaces needs to be brighter than light-mode shades. */
+.dark .text-teal-700 {
+  color: #5eead4;
+}
+.dark .text-teal-800 {
+  color: #99f6e4;
+}
+.dark .text-teal-900 {
+  color: #ccfbf1;
+}
+.dark .text-rose-500 {
+  color: #fb7185;
+}
+.dark .text-rose-600 {
+  color: #fb7185;
+}
+.dark .text-rose-700 {
+  color: #fda4af;
+}
+.dark .text-rose-800 {
+  color: #fecdd3;
+}
+.dark .text-rose-900 {
+  color: #ffe4e6;
+}
+.dark .text-amber-700 {
+  color: #fcd34d;
+}
+.dark .text-amber-900 {
+  color: #fde68a;
+}
+.dark .text-emerald-600 {
+  color: #34d399;
+}
+
+.dark button,
+.dark a,
+.dark input,
+.dark select,
+.dark textarea {
+  outline-color: #2dd4bf;
+}
+
+.dark ::selection {
+  background-color: #134e4a;
+  color: #ccfbf1;
+}
+
+.dark .scroll-slim {
+  scrollbar-color: #3b4a60 transparent;
+}
+
+.dark .scroll-slim::-webkit-scrollbar-thumb {
+  background-color: #3b4a60;
+}
