@@ -1,2 +1,103 @@
 # redis-client-v1
-Redis read/write client
+
+A fast, local-first Redis inspector and editor. Point it at a Redis server, search keys by pattern or type, read values of any type, and make small operational changes — edit values, change expirations, delete keys — without the usual client ceremony.
+
+Built with **ASP.NET Core (.NET 10)** + **StackExchange.Redis** on the API side and **React 19 + TypeScript + Vite + Tailwind CSS 4** on the UI.
+
+## What it does
+
+| Area | Capability |
+| --- | --- |
+| Key browsing | Cursor-based `SCAN` (never `KEYS *`), pattern search with debounce, filter by Redis type, load-more paging, "Rescan" button to pick up external changes |
+| Key summary | Type badge, TTL pill (updates every second), server DB size / version / latency after connecting |
+| Strings | View and edit text or JSON (with pretty-print formatting and byte-size readout). Saving keeps the existing TTL unless you change it |
+| Hashes | View all fields, edit values inline, add/update fields, delete a field (two-step confirm) |
+| Lists | View by index, edit an item in place, push to head or tail (`LPUSH`/`RPUSH`), delete an item |
+| Sets | View members, add members (`SADD`), remove members with confirm (`SREM`) |
+| Sorted sets | View in score order, add/update members and scores, remove members |
+| Streams | Read-only view of newest entries (field/value pairs) — editing is intentionally out of scope for v1 |
+| Expiration | Change TTL with presets (1m, 5m, 1h, 1d, 7d) or a custom number of seconds; remove expiry with `PERSIST` |
+| Delete key | "Danger guard": the delete button stays disabled until you type the exact key name; the server independently checks that `confirm == key` |
+| Connections | Host/port/db, optional username, password, SSL, and allow-self-signed. Password is kept in memory for the tab only; "Remember password on this device" is opt-in (`localStorage`) |
+| UX | Accessible labels and keyboard-visible focus rings, lightweight toasts, error states for unreachable servers and wrong types, responsive layout with a mobile back button |
+
+## Repo layout
+
+```
+src/RedisClient.Api/        ASP.NET Core minimal API
+  Endpoints/RedisEndpoints.cs   All Redis operations (JSON over HTTP)
+  Connections/                  Connection multiplexer cache + error messages
+  Contracts/Models.cs           Request/response DTOs
+web/                        React + Vite UI
+  src/components/             Sidebar, key detail, dialogs, shared UI
+  src/components/editors/     String, Hash, List, Set, ZSet, Stream editors
+  src/api/                    Typed fetch client for the API
+  e2e/smoke.cjs               Playwright end-to-end smoke test
+```
+
+The browser never talks to Redis directly. Each API request carries its own connection details; the API keeps a connection multiplexer per server and never persists credentials.
+
+## Run it locally
+
+Prerequisites: .NET SDK 10 (pinned in `global.json` to 10.0.405), Node 20+, and a Redis server (Docker is fine).
+
+```bash
+# 1. A Redis to play with
+docker run --rm -d --name redis-client-test -p 6379:6379 redis:7
+
+# 2. API on :5195
+dotnet run --project src/RedisClient.Api --urls http://localhost:5195
+
+# 3. Web UI on :5174 (proxies /api to :5195)
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5174, enter `localhost` / `6379`, and connect.
+
+## API
+
+All endpoints are `POST` and accept JSON. Every request includes a `connection` object:
+
+```json
+{ "connection": { "host": "localhost", "port": 6379, "db": 0 } }
+```
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Liveness check |
+| `POST /api/redis/connect` | Verify a connection, return version / db size / latency |
+| `POST /api/redis/disconnect` | Drop the cached multiplexer |
+| `POST /api/redis/keys/scan` | `{ connection, pattern, type, cursor, count }` → keys + next cursor |
+| `POST /api/redis/key/read` | Read any key's value by type (collections capped at 2,000 entries, flagged `truncated`) |
+| `POST /api/redis/key/string` | Set a string value; `ttlSeconds: null` keeps the existing TTL |
+| `POST /api/redis/key/ttl` | Set expiry (`ttlSeconds`) or remove it (`null` → `PERSIST`) |
+| `POST /api/redis/key/delete` | Delete a key; requires `confirm` to equal the key name |
+| `POST /api/redis/key/hash/field`, `.../delete` | Set or remove a hash field |
+| `POST /api/redis/key/list/item`, `/push`, `/item/delete` | Edit, push (head/tail), or delete a list item |
+| `POST /api/redis/key/set/member`, `.../delete` | Add or remove a set member |
+| `POST /api/redis/key/zset/entry`, `.../delete` | Add/update or remove a sorted-set member |
+
+Errors come back as `{ "error": "..." }` with a non-2xx status.
+
+## Smoke test
+
+`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, and that the browser reports no console errors.
+
+```bash
+# API on :5195 and web dev server running (default SMOKE_URL is http://localhost:5173)
+cd web
+SMOKE_URL=http://localhost:5174 SMOKE_REDIS_CONTAINER=redis-client-test npm run smoke
+```
+
+Environment overrides: `SMOKE_URL`, `SMOKE_REDIS_HOST`, `SMOKE_REDIS_PORT`, `SMOKE_REDIS_CONTAINER` (empty string skips direct Redis checks), `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `SMOKE_SCREENSHOTS`.
+
+The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point it at a throwaway instance.
+
+## Notes and limits
+
+- Collections are capped at 2,000 entries per read and the response flags `truncated`. Strings are returned in full so an edit can never save a partial value — very large strings may take a moment to load.
+- Scan paging uses `SCAN`, so keys can shift between pages while data changes; press "Rescan" for a fresh view.
+- Streams are read-only in v1.
+- A connection to a Redis Cluster or Sentinel is not handled specially in v1.

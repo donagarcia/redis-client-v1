@@ -1,0 +1,23 @@
+# .NET build output
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+.vs/
+
+# Local secrets / overrides
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Node / web
+node_modules/
+web/dist/
+web/e2e/artifacts/
