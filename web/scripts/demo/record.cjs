@@ -411,6 +411,59 @@ const CLIPS = [
       await c.caption('Safe by default — even when rushed.', 1700);
     },
   },
+  {
+    id: '11-theme-toggle',
+    title: '11 · Theme toggle',
+    connected: true,
+    async script(c) {
+      const p = c.page;
+      await c.caption('Light mode is the default — a clean, familiar look for everyday key inspection.', 1200);
+      await c.click(option(p, /user:1/), { pause: 250, settle: 300 });
+      await p.getByRole('heading', { level: 1, name: 'user:1' }).waitFor();
+      await c.caption('The theme toggle sits in the header, always within reach.', 900);
+      await c.move(p.getByRole('button', { name: 'Switch to dark mode' }));
+      await c.click(p.getByRole('button', { name: 'Switch to dark mode' }), { pause: 800, settle: 300 });
+      await c.caption('One click switches the whole interface to dark mode.', 1100);
+      await c.move(p.getByRole('cell', { name: 'Staff Engineer', exact: true }));
+      await c.sleep(300);
+
+      await c.click(option(p, /config:json/), { pause: 200, settle: 250 });
+      await p.getByRole('heading', { level: 1, name: 'config:json' }).waitFor();
+      await c.click(p.getByRole('button', { name: 'Format JSON' }), { pause: 350, settle: 200 });
+      await c.caption('Cards, tables, inputs, and dialogs all re-theme together — no reload.', 1000);
+      await c.move(p.getByLabel('String value'));
+      await c.sleep(300);
+
+      await c.click(p.getByRole('button', { name: /Connection/ }), { pause: 300, settle: 400 });
+      await p.getByRole('heading', { name: 'Connect to Redis' }).waitFor();
+      await c.caption('Even the connection dialog follows the dark theme.', 800);
+      await c.move(p.locator('#redis-host'));
+      await c.sleep(300);
+      await c.click(p.getByRole('button', { name: 'Cancel' }), { pause: 400 });
+      await p.getByRole('heading', { name: 'Connect to Redis' }).waitFor({ state: 'hidden' });
+
+      await c.caption('Your choice is saved on this device, so a reload keeps dark mode.', 900);
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await p.getByRole('listbox', { name: 'Keys' }).waitFor({ timeout: 15000 });
+      const persisted = await p.evaluate(() => ({
+        dark: document.documentElement.classList.contains('dark'),
+        stored: localStorage.getItem('redis-client-theme'),
+        bg: getComputedStyle(document.body).backgroundColor,
+      }));
+      if (!persisted.dark || persisted.stored !== 'dark' || persisted.bg !== 'rgb(11, 18, 32)') {
+        throw new Error(`Dark theme did not persist across reload: ${JSON.stringify(persisted)}`);
+      }
+      await c.sleep(400);
+      await c.caption('Dark mode applies before the page paints, so reloads never flash white.', 1400);
+
+      await c.move(p.getByRole('button', { name: 'Switch to light mode' }));
+      await c.click(p.getByRole('button', { name: 'Switch to light mode' }), { pause: 500, settle: 250 });
+      await c.caption('One more click returns to light.', 900);
+      await c.move(option(p, /user:1/));
+      await c.sleep(500);
+      await c.caption('Light by default, dark when you want it.', 1400);
+    },
+  },
 ];
 
 async function main() {

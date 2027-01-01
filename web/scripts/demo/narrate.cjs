@@ -88,6 +88,12 @@ const NARRATION = {
     'Open it again, and Delete stays locked until you type the exact key name. ' +
     'A near miss keeps the button disabled; an exact match unlocks it. ' +
     'Only the chosen key is removed. The API enforces the same rule server-side.',
+  '11-theme-toggle':
+    'Light mode is the default: clean and familiar for everyday key inspection. ' +
+    'The theme toggle sits in the header, always within reach. ' +
+    'One click switches the whole interface to dark mode, and cards, tables, inputs, and dialogs all re-theme together. ' +
+    'Your choice is saved on this device, so a reload keeps dark mode and never flashes white. ' +
+    'One more click returns to light. Light by default, dark when you want it.',
 };
 
 function run(command, args, label) {

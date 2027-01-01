@@ -6,7 +6,7 @@ A fast, local-first Redis inspector and editor. Point it at a Redis server, sear
 
 Built with **ASP.NET Core (.NET 10)** + **StackExchange.Redis** on the API side and **React 19 + TypeScript + Vite + Tailwind CSS 4** on the UI.
 
-Want a tour first? [Demo videos](#demo-videos) covers every major feature in 11 scripted 30-second clips you can regenerate locally.
+Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 scripted 30-second clips you can regenerate locally.
 
 ## What it does
 
@@ -123,6 +123,7 @@ As noted above, the smoke test flushes and reseeds the target Redis database (`F
 | [`08-streams.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/08-streams.mp4) | 30s | Read-only stream entries, scrolling, refresh |
 | [`09-expiration-ttl.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/09-expiration-ttl.mp4) | 30s | Presets, no expiration (PERSIST), custom TTL |
 | [`10-delete-safety.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/10-delete-safety.mp4) | 30s | Cancel path, locked Delete until the exact key is typed |
+| [`11-theme-toggle.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/11-theme-toggle.mp4) | 30s | Light default, header toggle, dark cards/dialogs, persistence across reload |
 
 ```bash
 # API on :5195, web dev server on :5174, Redis container + ffmpeg on PATH
