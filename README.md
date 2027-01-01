@@ -105,7 +105,7 @@ The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point 
 
 ## Demo videos
 
-`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions and a highlighted click cursor; no audio. The pre-recorded MP4s are checked in under [`docs/demo-videos/`](docs/demo-videos/) — click any clip name below to play it.
+`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions, a highlighted click cursor, and a female AI voice-over (Microsoft `en-US-AvaNeural` via `edge-tts`) that narrates the actions on screen. The pre-recorded MP4s are checked in under [`docs/demo-videos/`](docs/demo-videos/) — click any clip name below to download or play it.
 
 | Clip | Length | Covers |
 |---|---|---|
@@ -124,12 +124,16 @@ The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point 
 ```bash
 # API on :5195, web dev server on :5174, Redis container + ffmpeg on PATH
 cd web
-npm run demo:videos                 # all clips -> web/recordings/*.mp4
+npm run demo:videos                 # record silent clips -> web/recordings/*.mp4
 npm run demo:videos -- 03 09        # only clips matching 03 or 09
+npm run demo:narrate                # add the voice-over to every recorded clip
+npm run demo:narrate -- 03          # narrate selected clips
+npm run demo:narrate -- --publish   # ...and copy them to docs/demo-videos/
+npm run demo:all                    # record all clips, narrate, and publish
 npm run demo:seed                   # just (re)seed the demo data
 ```
 
-Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER` (default `redis-client-test`; empty string uses local `redis-cli`), `DEMO_REDIS_HOST`, `DEMO_REDIS_PORT`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`. Recordings are written to `web/recordings/` and are git-ignored; the storyboard lives in `web/scripts/demo/record.cjs`.
+Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER` (default `redis-client-test`; empty string uses local `redis-cli`), `DEMO_REDIS_HOST`, `DEMO_REDIS_PORT`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `DEMO_VOICE` (default `en-US-AvaNeural`), `DEMO_VOICE_RATE` (default `-4%`), `DEMO_TTS` (default `edge-tts`). Recordings are written to `web/recordings/` and are git-ignored (published copies live in `docs/demo-videos/`); the storyboard lives in `web/scripts/demo/record.cjs` and the narration script in `web/scripts/demo/narrate.cjs`. Narrating needs `edge-tts` on PATH (`pip install edge-tts`); the voice-over is trimmed or lightly sped up to finish inside 30 seconds, then padded with silence to exactly 30.000s.
 
 ## Continuous integration
 

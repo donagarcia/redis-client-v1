@@ -152,7 +152,7 @@ const CLIPS = [
       await p.getByRole('heading', { level: 1, name: 'session:abc' }).waitFor();
       await c.caption('Strings are read in full — no truncation, even for large values.', 1300);
       await c.move(p.getByLabel('String value'));
-      await c.typeInto(p.getByLabel('String value'), 'session=9f2c1a7b; user=user:1; step=paid', { delay: 50 });
+      await c.typeInto(p.getByLabel('String value'), 'theme=dark; user=user:1; step=review', { delay: 50 });
       await c.caption('Edit in place — nothing is written until you click Save.', 600);
       await c.click(p.getByRole('button', { name: 'Save', exact: true }), { pause: 700 });
       await c.caption('Saved to Redis, and the existing TTL is preserved.', 1400);

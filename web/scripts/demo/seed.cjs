@@ -17,7 +17,7 @@ const PORT = process.env.DEMO_REDIS_PORT || '6379';
 const COMMANDS = [
   ['FLUSHDB'],
   ['HSET', 'user:1', 'name', 'Ada Lovelace', 'role', 'Staff Engineer', 'team', 'platform', 'plan', 'pro'],
-  ['SET', 'session:abc', 'session=9f2c1a7b; user=user:1; step=checkout'],
+  ['SET', 'session:abc', 'theme=dark; user=user:1; step=checkout'],
   [
     'SET',
     'config:json',
