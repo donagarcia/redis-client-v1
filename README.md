@@ -6,6 +6,8 @@ A fast, local-first Redis inspector and editor. Point it at a Redis server, sear
 
 Built with **ASP.NET Core (.NET 10)** + **StackExchange.Redis** on the API side and **React 19 + TypeScript + Vite + Tailwind CSS 4** on the UI.
 
+Want a tour first? [Demo videos](#demo-videos) covers every major feature in 11 scripted 30-second clips you can regenerate locally.
+
 ## What it does
 
 | Area | Capability |
@@ -112,11 +114,11 @@ The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point 
 | `03-strings.mp4` | Read, edit, JSON format, save |
 | `04-hashes.mp4` | Edit field, set field, guarded delete |
 | `05-lists.mp4` | Edit item, push head/tail, guarded delete |
-| `06-sets.mp4` | Add member, guarded remove |
+| `06-sets.mp4` | Add member (button or Enter), two-step remove |
 | `07-sorted-sets.mp4` | Update score, add member, guarded remove |
-| `08-streams.mp4` | Read-only stream entries and refresh |
+| `08-streams.mp4` | Read-only stream entries, scrolling, refresh |
 | `09-expiration-ttl.mp4` | Presets, no expiration (PERSIST), custom TTL |
-| `10-delete-safety.mp4` | Exact-name confirmation before delete |
+| `10-delete-safety.mp4` | Cancel path, locked Delete until the exact key is typed |
 
 ```bash
 # API on :5195, web dev server on :5174, Redis container + ffmpeg on PATH
@@ -126,7 +128,7 @@ npm run demo:videos -- 03 09        # only clips matching 03 or 09
 npm run demo:seed                   # just (re)seed the demo data
 ```
 
-Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`. Recordings are written to `web/recordings/` and are git-ignored; the storyboard lives in `web/scripts/demo/record.cjs`.
+Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a real connection, so use a throwaway instance. Environment overrides: `DEMO_BASE_URL`, `DEMO_OUT_DIR`, `DEMO_SECONDS` (default 30), `DEMO_REDIS_CONTAINER` (default `redis-client-test`; empty string uses local `redis-cli`), `DEMO_REDIS_HOST`, `DEMO_REDIS_PORT`, `FFMPEG`, `FFPROBE`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`. Recordings are written to `web/recordings/` and are git-ignored; the storyboard lives in `web/scripts/demo/record.cjs`.
 
 ## Continuous integration
 
