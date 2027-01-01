@@ -37,7 +37,7 @@ web/                        React + Vite UI
   src/components/editors/     String, Hash, List, Set, ZSet, Stream editors
   src/api/                    Typed fetch client for the API
   e2e/smoke.cjs               Playwright end-to-end smoke test
-  scripts/demo/               Scripted 30-second demo-video recorder + Redis seed
+  scripts/demo/               Scripted 30-second demo-video recorder, voice-over narrator, and Redis seed
 docs/demo-videos/           Pre-recorded 30-second demo clips linked from this README
 ```
 
@@ -75,17 +75,17 @@ All endpoints are `POST` and accept JSON. Every request includes a `connection` 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Liveness check |
-| `POST /api/redis/connect` | Verify a connection, return version / db size / latency |
-| `POST /api/redis/disconnect` | Drop the cached multiplexer |
-| `POST /api/redis/keys/scan` | `{ connection, pattern, type, cursor, count }` → keys + next cursor |
-| `POST /api/redis/key/read` | Read any key's value by type (collections capped at 2,000 entries, flagged `truncated`) |
-| `POST /api/redis/key/string` | Set a string value; `ttlSeconds: null` keeps the existing TTL |
-| `POST /api/redis/key/ttl` | Set expiry (`ttlSeconds`) or remove it (`null` → `PERSIST`) |
-| `POST /api/redis/key/delete` | Delete a key; requires `confirm` to equal the key name |
-| `POST /api/redis/key/hash/field`, `.../delete` | Set or remove a hash field |
-| `POST /api/redis/key/list/item`, `/push`, `/item/delete` | Edit, push (head/tail), or delete a list item |
-| `POST /api/redis/key/set/member`, `.../delete` | Add or remove a set member |
-| `POST /api/redis/key/zset/entry`, `.../delete` | Add/update or remove a sorted-set member |
+| `POST /api/connect` | Verify a connection, return version / db size / latency |
+| `POST /api/disconnect` | Drop the cached multiplexer |
+| `POST /api/keys/scan` | `{ connection, pattern, type, cursor, count }` → keys + next cursor |
+| `POST /api/key/read` | Read any key's value by type (collections capped at 2,000 entries, flagged `truncated`) |
+| `POST /api/key/string` | Set a string value; `ttlSeconds: null` keeps the existing TTL |
+| `POST /api/key/ttl` | Set expiry (`ttlSeconds`) or remove it (`null` → `PERSIST`) |
+| `POST /api/key/delete` | Delete a key; requires `confirm` to equal the key name |
+| `POST /api/key/hash/field`, `/api/key/hash/field/delete` | Set or remove a hash field |
+| `POST /api/key/list/item`, `/api/key/list/push`, `/api/key/list/item/delete` | Edit, push (head/tail), or delete a list item |
+| `POST /api/key/set/member`, `/api/key/set/member/delete` | Add or remove a set member |
+| `POST /api/key/zset/entry`, `/api/key/zset/entry/delete` | Add/update or remove a sorted-set member |
 
 Errors come back as `{ "error": "..." }` with a non-2xx status.
 
@@ -93,15 +93,17 @@ Errors come back as `{ "error": "..." }` with a non-2xx status.
 
 `web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, and that the browser reports no console errors.
 
+The test is self-contained: it flushes the target database and seeds its own fixtures (two hashes, strings, list, set, sorted set, stream, and a TTL key) before launching the browser, so it passes on a clean Redis and is unaffected by other scripts that flush the database.
+
 ```bash
 # API on :5195 and web dev server running on :5174 (the smoke test's default URL)
 cd web
 SMOKE_REDIS_CONTAINER=redis-client-test npm run smoke
 ```
 
-Environment overrides: `SMOKE_URL`, `SMOKE_REDIS_HOST`, `SMOKE_REDIS_PORT`, `SMOKE_REDIS_CONTAINER` (empty string skips direct Redis checks), `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `SMOKE_SCREENSHOTS`.
+Environment overrides: `SMOKE_URL`, `SMOKE_REDIS_HOST`, `SMOKE_REDIS_PORT`, `SMOKE_REDIS_CONTAINER` (default `redis-client-test`; set it to an empty string to use a local `redis-cli` on the host/port above instead of `docker exec`), `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `SMOKE_SCREENSHOTS`.
 
-The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point it at a throwaway instance.
+As noted above, the smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point it at a throwaway instance.
 
 ## Demo videos
 
