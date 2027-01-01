@@ -26,6 +26,15 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 
 | UX | Accessible labels and keyboard-visible focus rings, lightweight toasts, error states for unreachable servers and wrong types, responsive layout with a mobile back button |
 | Theme | Light and dark modes, with light as the default. The header toggle saves your choice in `localStorage`; an inline script applies dark mode before first paint so reloads don't flash |
 
+## Themes
+
+The UI ships with **light mode as the default** and an optional **dark mode**. Use the sun/moon button in the header; it stays in place on every workspace screen.
+
+- **No flash on load.** An inline script in `web/index.html` reads the saved theme and adds the `dark` class to `<html>` before the page paints, so dark-mode users don't see a white flash on refresh.
+- **Remembered per browser.** Your choice is stored under the `redis-client-theme` key in `localStorage`; clear site data or open a private window to return to the light default. The preference is not synced across devices.
+- **System preference is not auto-applied.** Light stays the default regardless of the OS setting — only an explicit toggle turns dark mode on.
+- **How it's implemented.** `web/src/theme.tsx` provides the `ThemeProvider` context; `web/src/components/ThemeToggle.tsx` renders the header button. Dark colors come from the `.dark` variable remapping in `web/src/index.css`, so cards, inputs, tables, dialogs, and toasts all re-theme without per-component classes. The `color-scheme` property and `<meta name="theme-color">` are updated alongside the class.
+
 ## Repo layout
 
 ```
@@ -34,7 +43,9 @@ src/RedisClient.Api/        ASP.NET Core minimal API
   Connections/                  Connection multiplexer cache + error messages
   Contracts/Models.cs           Request/response DTOs
 web/                        React + Vite UI
+  src/theme.tsx               Theme context, localStorage persistence, <html> class + theme-color updates
   src/components/             Sidebar, key detail, dialogs, shared UI
+  src/components/ThemeToggle.tsx  Header light/dark toggle button
   src/components/editors/     String, Hash, List, Set, ZSet, Stream editors
   src/api/                    Typed fetch client for the API
   e2e/smoke.cjs               Playwright end-to-end smoke test
@@ -92,7 +103,7 @@ Errors come back as `{ "error": "..." }` with a non-2xx status.
 
 ## Smoke test
 
-`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, and that the browser reports no console errors.
+`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, the light-by-default theme and toggle persistence, and that the browser reports no console errors.
 
 The test is self-contained: it flushes the target database and seeds its own fixtures (two hashes, strings, list, set, sorted set, stream, and a TTL key) before launching the browser, so it passes on a clean Redis and is unaffected by other scripts that flush the database.
 
