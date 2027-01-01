@@ -209,10 +209,11 @@ Each clip reseeds Redis first (`FLUSHDB` + sample keys) and records against a re
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests, with two jobs:
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests, with these jobs:
 
 - **API build** — `dotnet restore` + `dotnet build -c Release` on .NET 10
-- **Web build** — `npm ci` + `npm run build` (TypeScript check + Vite production build) on Node 22
+- **Web build** — `npm ci` + `npm run test:unit` + `npm run build` (TypeScript check + Vite production build) on Node 22
+- **Docker build (API, Web)** — validates `compose.prod.yml` with `docker compose config --quiet` and builds both production container images with Buildx and GitHub Actions layer caching; images are not pushed
 
 The smoke test is not run in CI because it needs a live Redis instance and a browser; run it locally against a throwaway Redis as described above.
 

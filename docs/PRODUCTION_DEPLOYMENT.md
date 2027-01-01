@@ -135,7 +135,7 @@ docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d --no-build
 ```
 
-The repository's CI currently builds the API and UI to verify changes; it does not publish images yet. Add registry login and a push step to `.github/workflows/ci.yml` if you want automated image builds.
+The repository's CI builds the API, runs the web unit tests and production build, validates `compose.prod.yml`, and builds both production container images with Buildx; it does not publish or push images yet. Add registry login and a push step to `.github/workflows/ci.yml` if you want automated image publishing.
 
 ## Configuration reference
 
