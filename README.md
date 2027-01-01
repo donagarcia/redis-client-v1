@@ -14,6 +14,7 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 
 | --- | --- |
 | Key browsing | Cursor-based `SCAN` (never `KEYS *`), pattern search with debounce, filter by Redis type, load-more paging, "Rescan" button to pick up external changes |
 | Key summary | Type badge, TTL pill (updates every second), server DB size / version / latency after connecting |
+| Create key | "New" button in the sidebar creates a `string`, `hash`, `list`, `set`, `zset`, or `stream` key with an optional TTL. Creation is atomic and refuses to overwrite an existing key; the new key opens automatically |
 | Strings | View and edit text or JSON (with pretty-print formatting and byte-size readout). Saving keeps the existing TTL unless you change it |
 | Hashes | View all fields, edit values inline, add/update fields, delete a field (two-step confirm) |
 | Lists | View by index, edit an item in place, push to head or tail (`LPUSH`/`RPUSH`), delete an item |
@@ -91,6 +92,7 @@ All endpoints are `POST` and accept JSON. Every request includes a `connection` 
 | `POST /api/disconnect` | Drop the cached multiplexer |
 | `POST /api/keys/scan` | `{ connection, pattern, type, cursor, count }` → keys + next cursor |
 | `POST /api/key/read` | Read any key's value by type (collections capped at 2,000 entries, flagged `truncated`) |
+| `POST /api/key/create` | Create a new key (`type` is `string`, `hash`, `list`, `set`, `zset`, or `stream`) with an optional `ttlSeconds`; returns `409` if the key already exists |
 | `POST /api/key/string` | Set a string value; `ttlSeconds: null` keeps the existing TTL |
 | `POST /api/key/ttl` | Set expiry (`ttlSeconds`) or remove it (`null` → `PERSIST`) |
 | `POST /api/key/delete` | Delete a key; requires `confirm` to equal the key name |
@@ -100,6 +102,14 @@ All endpoints are `POST` and accept JSON. Every request includes a `connection` 
 | `POST /api/key/zset/entry`, `/api/key/zset/entry/delete` | Add/update or remove a sorted-set member |
 
 Errors come back as `{ "error": "..." }` with a non-2xx status.
+
+## Unit tests
+
+`tests/RedisClient.Api.Tests` contains xUnit tests for the key-creation validation logic (every supported type, required fields, TTL rules, score handling, and culture-invariant formatting). They run without Redis or a browser:
+
+```bash
+dotnet test
+```
 
 ## Smoke test
 

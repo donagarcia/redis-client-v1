@@ -29,6 +29,15 @@ export interface KeySummary {
   pttlMs: number;
 }
 
+export interface CreateKeyInput {
+  key: string;
+  type: KeyType;
+  value?: string | null;
+  field?: string | null;
+  score?: number;
+  ttlSeconds?: number | null;
+}
+
 export interface ScanResponse {
   cursor: string;
   keys: KeySummary[];

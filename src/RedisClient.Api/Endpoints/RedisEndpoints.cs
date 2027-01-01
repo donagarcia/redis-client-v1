@@ -18,6 +18,32 @@ public static class RedisEndpoints
         return 1
         """;
 
+    /// <summary>
+    /// Creates a key only when it does not already exist, so "New key" can never overwrite data.
+    /// ARGV: [type, value1, value2, ttlSeconds]. value1/value2 depend on type.
+    /// </summary>
+    private const string CreateKeyScript = """
+        if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+        local t = ARGV[1]
+        if t == 'string' then
+            redis.call('SET', KEYS[1], ARGV[2])
+        elseif t == 'hash' then
+            redis.call('HSET', KEYS[1], ARGV[2], ARGV[3])
+        elseif t == 'list' then
+            redis.call('RPUSH', KEYS[1], ARGV[2])
+        elseif t == 'set' then
+            redis.call('SADD', KEYS[1], ARGV[2])
+        elseif t == 'zset' then
+            redis.call('ZADD', KEYS[1], ARGV[3], ARGV[2])
+        elseif t == 'stream' then
+            redis.call('XADD', KEYS[1], '*', ARGV[2], ARGV[3])
+        else
+            return redis.error_reply('Unsupported key type ' .. t)
+        end
+        if ARGV[4] ~= '' then redis.call('EXPIRE', KEYS[1], ARGV[4]) end
+        return 1
+        """;
+
     public static void MapRedisEndpoints(this WebApplication app)
     {
         app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
@@ -251,6 +277,25 @@ public static class RedisEndpoints
 
                 return Results.Ok(response);
             }));
+
+        api.MapPost("/key/create", (CreateKeyRequest req, RedisConnectionFactory factory, CancellationToken ct) =>
+        {
+            if (!KeyCreation.TryBuild(req, out var plan, out var error))
+                return Task.FromResult(Error(StatusCodes.Status400BadRequest, error ?? "Invalid key."));
+
+            return WithDb(req.Connection, factory, ct, async db =>
+            {
+                var created = (long)await db.ScriptEvaluateAsync(
+                    CreateKeyScript,
+                    new RedisKey[] { req.Key },
+                    (RedisValue[])plan!.ToRedisArguments());
+
+                if (created == 0)
+                    return Error(StatusCodes.Status409Conflict, $"Key '{req.Key}' already exists. Choose a different name or edit the existing key.");
+
+                return Results.Ok(new OkResponse(true));
+            });
+        });
 
         api.MapPost("/key/string", (SetStringRequest req, RedisConnectionFactory factory, CancellationToken ct) =>
             WithDb(req.Connection, factory, ct, async db =>

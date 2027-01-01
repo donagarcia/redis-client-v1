@@ -36,6 +36,21 @@ public sealed record SetStringRequest
     public long? TtlSeconds { get; init; }
 }
 
+public sealed record CreateKeyRequest
+{
+    public ConnectionRequest Connection { get; init; } = new();
+    public string Key { get; init; } = "";
+    public string Type { get; init; } = "string";
+    /// <summary>String/list value, hash value, set/zset member, or stream value depending on Type.</summary>
+    public string? Value { get; init; }
+    /// <summary>Hash field or stream field. Required for hash and stream keys.</summary>
+    public string? Field { get; init; }
+    /// <summary>Score for sorted set members; ignored for other types.</summary>
+    public double Score { get; init; }
+    /// <summary>Optional expiration applied atomically when the key is created.</summary>
+    public long? TtlSeconds { get; init; }
+}
+
 public sealed record SetTtlRequest
 {
     public ConnectionRequest Connection { get; init; } = new();

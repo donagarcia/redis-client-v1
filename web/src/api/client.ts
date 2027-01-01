@@ -1,6 +1,7 @@
 import type {
   ConnectInfo,
   ConnectionConfig,
+  CreateKeyInput,
   KeyRead,
   KeySummary,
   ScanResponse,
@@ -73,6 +74,10 @@ export const api = {
 
   readKey(connection: ConnectionConfig, key: string): Promise<KeyRead> {
     return post<KeyRead>('/key/read', { connection, key });
+  },
+
+  createKey(connection: ConnectionConfig, input: CreateKeyInput): Promise<{ ok: boolean }> {
+    return post('/key/create', { connection, ...input });
   },
 
   saveString(

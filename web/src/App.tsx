@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Database, Loader2, Plug } from 'lucide-react';
-import type { ConnectInfo, ConnectionConfig, KeyRead, KeySummary, TypeFilter } from './api/types';
+import type { ConnectInfo, ConnectionConfig, CreateKeyInput, KeyRead, KeySummary, TypeFilter } from './api/types';
 import { api, errorMessage } from './api/client';
 import {
   cn,
@@ -9,6 +9,7 @@ import {
   saveConnection,
 } from './lib/format';
 import { ConnectDialog } from './components/ConnectDialog';
+import { NewKeyDialog } from './components/NewKeyDialog';
 import { ThemeToggle } from './components/ThemeToggle';
 import { KeySidebar } from './components/KeySidebar';
 import { EmptyDetail, KeyDetail } from './components/KeyDetail';
@@ -36,6 +37,7 @@ export default function App() {
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [newKeyOpen, setNewKeyOpen] = useState(false);
   const [attemptConfig, setAttemptConfig] = useState<ConnectionConfig | null>(initial?.config ?? null);
 
   const [patternInput, setPatternInput] = useState('');
@@ -145,6 +147,16 @@ export default function App() {
     cursorRef.current = '0';
     void scanPage('0', true);
   }, [scanPage]);
+
+  const handleKeyCreated = useCallback(
+    (input: CreateKeyInput) => {
+      setNewKeyOpen(false);
+      toast.success(`Key "${input.key}" created.`);
+      handleRefresh();
+      setSelectedKey(input.key);
+    },
+    [handleRefresh, toast],
+  );
 
   const handleKeyRead = useCallback((data: KeyRead) => {
     setKeys((previous) =>
@@ -276,6 +288,7 @@ export default function App() {
             hasMore={hasMore}
             onLoadMore={handleLoadMore}
             onRefresh={handleRefresh}
+            onNewKey={() => setNewKeyOpen(true)}
             readAt={readAt}
             loadedOnce={loadedOnce}
           />
@@ -325,6 +338,15 @@ export default function App() {
           setConnectError(null);
         }}
       />
+
+      {config && (
+        <NewKeyDialog
+          open={newKeyOpen}
+          connection={config}
+          onClose={() => setNewKeyOpen(false)}
+          onCreated={handleKeyCreated}
+        />
+      )}
     </div>
   );
 }

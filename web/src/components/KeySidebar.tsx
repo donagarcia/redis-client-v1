@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, RefreshCw, Search, X } from 'lucide-react';
+import { AlertCircle, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react';
 import type { KeySummary, TypeFilter } from '../api/types';
 import { cn, TYPE_META } from '../lib/format';
 import { TtlPill } from './TtlPill';
@@ -26,6 +26,7 @@ interface KeySidebarProps {
   hasMore: boolean;
   onLoadMore: () => void;
   onRefresh: () => void;
+  onNewKey: () => void;
   readAt: number;
   loadedOnce: boolean;
 }
@@ -43,6 +44,7 @@ export function KeySidebar({
   hasMore,
   onLoadMore,
   onRefresh,
+  onNewKey,
   readAt,
   loadedOnce,
 }: KeySidebarProps) {
@@ -88,6 +90,17 @@ export function KeySidebar({
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className="btn-primary shrink-0 px-2.5 py-1.5"
+            onClick={onNewKey}
+            disabled={scanning && !loadedOnce}
+            title="New key"
+            aria-label="New key"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">New</span>
+          </button>
           <button
             type="button"
             className="btn-secondary shrink-0 px-2.5 py-1.5"
