@@ -205,3 +205,162 @@ test('groups only the searched scope and leaves deeper unrelated matches intact'
   assert.equal(entries[1].kind, 'key');
   assert.equal(entries[1].summary.key, 'app:testing:2027');
 });
+
+test('groups underscore-delimited keys under the searched scope', () => {
+  const entries = groupKeys(
+    [key('app_test_2026'), key('app_test_2027')],
+    'app_test*',
+  );
+
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].kind, 'group');
+  assert.equal(entries[0].label, 'app_test');
+  assert.deepEqual(
+    entries[0].keys.map((item) => rowLabel(item, entries[0].label)),
+    ['2026', '2027'],
+  );
+});
+
+test('groups hyphen-delimited keys under the searched scope', () => {
+  const entries = groupKeys(
+    [key('app-test-2026'), key('app-test-2027')],
+    'app-test*',
+  );
+
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].kind, 'group');
+  assert.equal(entries[0].label, 'app-test');
+  assert.deepEqual(
+    entries[0].keys.map((item) => rowLabel(item, entries[0].label)),
+    ['2026', '2027'],
+  );
+});
+
+test('groups pipe-delimited keys under the searched scope', () => {
+  const entries = groupKeys(
+    [key('app|test|2026'), key('app|test|2027')],
+    'app|test*',
+  );
+
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].kind, 'group');
+  assert.equal(entries[0].label, 'app|test');
+  assert.deepEqual(
+    entries[0].keys.map((item) => rowLabel(item, entries[0].label)),
+    ['2026', '2027'],
+  );
+});
+
+test('groups slash-, dot-, and other punctuation-delimited keys', () => {
+  const cases = [
+    ['app/test/2026', 'app/test/2027', 'app/test*', 'app/test'],
+    ['app.test.2026', 'app.test.2027', 'app.test*', 'app.test'],
+    ['app~test~2026', 'app~test~2027', 'app~test*', 'app~test'],
+    ['app test 2026', 'app test 2027', 'app test*', 'app test'],
+  ];
+
+  for (const [first, second, pattern, expectedLabel] of cases) {
+    const entries = groupKeys([key(first), key(second)], pattern);
+    assert.equal(entries.length, 1, `expected one group for ${pattern}`);
+    assert.equal(entries[0].kind, 'group');
+    assert.equal(entries[0].label, expectedLabel);
+    assert.deepEqual(
+      entries[0].keys.map((item) => rowLabel(item, entries[0].label)),
+      ['2026', '2027'],
+    );
+  }
+});
+
+test('accepts a trailing non-colon separator before the wildcard', () => {
+  const hyphen = groupKeys([key('app_test_2026')], 'app_test_*');
+  const pipe = groupKeys([key('app|test|2026')], 'app|test|*');
+
+  assert.equal(hyphen[0].kind, 'group');
+  assert.equal(hyphen[0].label, 'app_test');
+  assert.equal(pipe[0].kind, 'group');
+  assert.equal(pipe[0].label, 'app|test');
+});
+
+test('keeps similar alphanumeric suffixes outside a non-colon scope', () => {
+  const entries = groupKeys(
+    [key('app_test_2026'), key('app_testX2026')],
+    'app_test*',
+  );
+
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].kind, 'group');
+  assert.equal(entries[0].label, 'app_test');
+  assert.equal(entries[1].kind, 'key');
+  assert.equal(entries[1].summary.key, 'app_testX2026');
+});
+
+test('groups underscore, hyphen, and pipe keys on a plain scan', () => {
+  const entries = groupKeys(
+    [
+      key('app_test_2026'),
+      key('app_test_2027'),
+      key('app-prod-2026'),
+      key('app-prod-2027'),
+      key('app|shared|2026'),
+      key('app|shared|2027'),
+      key('solo'),
+    ],
+    '',
+  );
+
+  assert.deepEqual(
+    entries.map((entry) => (entry.kind === 'group' ? entry.label : entry.summary.key)),
+    ['app_test', 'app-prod', 'app|shared', 'solo'],
+  );
+  assert.deepEqual(
+    entries.slice(0, 3).map((entry) =>
+      entry.kind === 'group'
+        ? entry.keys.map((item) => rowLabel(item, entry.label))
+        : [],
+    ),
+    [
+      ['2026', '2027'],
+      ['2026', '2027'],
+      ['2026', '2027'],
+    ],
+  );
+});
+
+test('groups deep non-colon keys by the prefix before their last separator', () => {
+  const entries = groupKeys(
+    [key('tenant-a_2026_jan'), key('tenant-a_2026_feb')],
+    'tenant-a_2026*',
+  );
+
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].kind, 'group');
+  assert.equal(entries[0].label, 'tenant-a_2026');
+  assert.deepEqual(
+    entries[0].keys.map((item) => rowLabel(item, entries[0].label)),
+    ['jan', 'feb'],
+  );
+});
+
+test('groups mixed delimiter keys that share the same last prefix', () => {
+  const entries = groupKeys(
+    [key('app:test-2026'), key('app:test|2027')],
+    '',
+  );
+
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].kind, 'group');
+  assert.equal(entries[0].label, 'app:test');
+  assert.deepEqual(
+    entries[0].keys.map((item) => rowLabel(item, entries[0].label)),
+    ['2026', '2027'],
+  );
+});
+
+test('leaves non-colon keys with no separator flat', () => {
+  const entries = groupKeys([key('plain2026'), key('plain2027')], '');
+
+  assert.deepEqual(
+    entries.map((entry) => (entry.kind === 'key' ? entry.summary.key : entry.label)),
+    ['plain2026', 'plain2027'],
+  );
+});

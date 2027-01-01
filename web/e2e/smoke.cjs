@@ -85,6 +85,8 @@ function seedFixtures() {
     ['SET', 'temp:key', 'temporary', 'EX', '600'],
     ['SET', 'app:test:2026', 'v2026'],
     ['SET', 'app:test:2027', 'v2027'],
+    ['SET', 'app_test_2026', 'v2026'],
+    ['SET', 'app_test_2027', 'v2027'],
   ];
   for (const command of commands) redisCli(...command);
   console.log(`Seeded ${commands.length} smoke fixtures into db 0.`);
@@ -171,6 +173,15 @@ async function main() {
     await appGroup.click();
     await keys().getByRole('option', { name: 'app:test:2027' }).waitFor({ timeout: 8000 });
     ok('app:test* search groups keys under app:test and collapses/expands');
+
+    // 2c. Non-colon separators also form groups.
+    await search.fill('app_test*');
+    const underscoreGroup = keys().getByRole('button', { name: /^app_test/ });
+    await underscoreGroup.waitFor({ timeout: 8000 });
+    await keys().getByRole('option', { name: 'app_test_2026' }).waitFor({ timeout: 8000 });
+    const underscoreOptions = keys().getByRole('option', { name: /^app_test_/ });
+    assert((await underscoreOptions.count()) === 2, 'expected both app_test_* keys in the group');
+    ok('app_test* search groups underscore-delimited keys');
 
     // 3. Type filter.
     await search.fill('');
