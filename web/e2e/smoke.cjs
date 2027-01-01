@@ -56,9 +56,36 @@ const REDIS_PORT = process.env.SMOKE_REDIS_PORT || '6379';
 const CONTAINER = process.env.SMOKE_REDIS_CONTAINER ?? 'redis-client-test';
 const SHOTS = process.env.SMOKE_SCREENSHOTS || path.join(process.env.TMPDIR || '/tmp', 'redis-client-smoke');
 
+function redisCli(...args) {
+  if (CONTAINER) {
+    return execFileSync('docker', ['exec', CONTAINER, 'redis-cli', ...args], { encoding: 'utf8' }).trim();
+  }
+  return execFileSync('redis-cli', ['-h', REDIS_HOST, '-p', String(REDIS_PORT), ...args], { encoding: 'utf8' }).trim();
+}
+
+// Verification helper; only active when Docker is available.
 function redis(...args) {
   if (!CONTAINER) return null;
-  return execFileSync('docker', ['exec', CONTAINER, 'redis-cli', ...args], { encoding: 'utf8' }).trim();
+  return redisCli(...args);
+}
+
+// The smoke test owns its Redis fixtures so it passes on a clean database and
+// after any other script (e.g. the demo seeder) has flushed it.
+function seedFixtures() {
+  const commands = [
+    ['FLUSHDB'],
+    ['HSET', 'user:1', 'name', 'Ada', 'role', 'engineer'],
+    ['HSET', 'user:2', 'name', 'Grace', 'role', 'manager'],
+    ['SET', 'session:abc', 'cart=empty', 'EX', '600'],
+    ['SET', 'config:json', '{"debug":true,"retries":3}'],
+    ['RPUSH', 'queue:jobs', 'job-a', 'job-b'],
+    ['SADD', 'tags:set', 'alpha', 'beta', 'gamma'],
+    ['ZADD', 'leaderboard', '10', 'alice', '20', 'bob'],
+    ['XADD', 'events', '*', 'event', 'signup'],
+    ['SET', 'temp:key', 'temporary', 'EX', '600'],
+  ];
+  for (const command of commands) redisCli(...command);
+  console.log(`Seeded ${commands.length} smoke fixtures into db 0.`);
 }
 
 let passed = 0;
@@ -73,6 +100,7 @@ function assert(condition, message) {
 
 async function main() {
   fs.mkdirSync(SHOTS, { recursive: true });
+  seedFixtures();
 
   const executablePath = findChromium();
   const browser = await chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
