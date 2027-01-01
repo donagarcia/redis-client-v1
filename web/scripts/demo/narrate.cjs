@@ -36,17 +36,19 @@ const NARRATION = {
     'This is Redis Client, a local workspace for browsing and editing Redis without the command line. ' +
     'Open any key to see its type, size, time to live, and value. Format JSON strings before saving. ' +
     'Adjust expirations with presets or a custom TTL. Destructive actions always ask for confirmation first. ' +
-    'Hashes, lists, sets, sorted sets, and streams all work the same way.',
+    'Keys group into folders by prefix, and hashes, lists, sets, sorted sets, and streams all work the same way.',
   '01-connect-to-redis':
-    'This is the connection screen. Point the client at any Redis server: localhost, Docker, or a managed instance. ' +
-    'Enter the host and port, and optionally a username, password, TLS, or a self-signed certificate. ' +
+    'This is the connection screen. Point at any Redis server: localhost, Docker, or managed. ' +
+    'Enter host and port, and optionally label the environment: Stage QA, Integration, or Production. ' +
+    'Username, password, TLS, and self-signed certificates are optional. ' +
     'Credentials stay in this tab unless you choose to remember them. ' +
-    'Click Connect, and keys stream in with SCAN, never a blocking KEYS call. ' +
-    'The header shows the server version, key count, and round-trip latency.',
+    'Click Connect, and keys stream in with SCAN. ' +
+    'The header shows the environment, version, key count, and latency.',
   '02-search-and-filter-keys':
     'The key list streams in with cursor-based SCAN, so large databases stay responsive. ' +
     'Type a glob pattern, such as user star, to narrow the keyspace, and combine it with a type filter ' +
     'to show only hashes, lists, sets, or strings. Results update after a short debounce, with no submit button. ' +
+    'Keys that share a prefix group into folders automatically, so related keys stay together. ' +
     'Rescan picks up keys written by other clients, and Load more pages through the keyspace.',
   '03-strings':
     'Strings are displayed in full, with no truncation. Edit the value in place. ' +
@@ -94,6 +96,30 @@ const NARRATION = {
     'One click switches the whole interface to dark mode, and cards, tables, inputs, and dialogs all re-theme together. ' +
     'Your choice is saved on this device, so a reload keeps dark mode and never flashes white. ' +
     'One more click returns to light. Light by default, dark when you want it.',
+  '12-key-hierarchy':
+    'When key names share prefixes, the list becomes a folder tree instead of a flat wall of names. ' +
+    'Search with a wildcard, such as demo star, and keys group beneath their shared segments. ' +
+    'Colon, underscore, hyphen, and pipe separators are each understood, and every level can nest. ' +
+    'Collapse a folder to hide everything beneath it, and expand it again to drill back in. ' +
+    'Selecting a nested key opens it with its full name, value, and expiry completely unchanged.',
+  '13-create-key':
+    'Create a key directly in the client, without crafting a SET or HSET by hand. ' +
+    'Choose a type: string, hash, list, set, sorted set, or stream. ' +
+    'Hash and stream keys ask for an initial field and value, while the form adapts to the type you pick. ' +
+    'Add an optional expiry with a quick preset or a custom time to live. ' +
+    'Creation is atomic and never overwrites an existing key; the new key opens automatically once it is written.',
+  '14-rename-key':
+    'Rename a key while keeping its value, type, and remaining time to live. ' +
+    'The client checks the new name against existing keys before changing anything. ' +
+    'Try a name that already exists, and the rename is refused, so nothing is ever overwritten by accident. ' +
+    'Choose a fresh name and confirm: the rename is atomic, and the countdown carries over. ' +
+    'The old key disappears, the new one stays selected, and no copy is left behind.',
+  '15-environments':
+    'Teams often work across several Redis deployments, so each connection can carry an optional environment label. ' +
+    'Use whatever names your team already says out loud: Development, Stage QA, Integration, or Production. ' +
+    'The label is saved locally with the connection and shown in the header beside the host and port. ' +
+    'Reopen the connection to relabel it for another environment, and the change is saved with the config. ' +
+    'Reload the page and the environment label is still there, making it obvious which server you are editing.',
 };
 
 function run(command, args, label) {

@@ -232,6 +232,7 @@ export default function App() {
             {connected && config && (
               <p className="hidden truncate font-mono text-[11px] leading-4 text-slate-500 sm:block">
                 {config.host}:{config.port}
+                {config.environment ? ` · ${config.environment}` : ''}
                 {info ? ` · v${info.serverVersion} · ${info.latencyMs} ms` : ''}
               </p>
             )}

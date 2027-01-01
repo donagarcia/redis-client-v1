@@ -146,6 +146,7 @@ class Clip {
         ssl: false,
         allowSelfSigned: false,
         db: 0,
+        environment: 'Stage/QA',
         rememberPassword: false,
       });
       await this.context.addInitScript((value) => {

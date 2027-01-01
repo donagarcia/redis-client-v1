@@ -33,6 +33,7 @@ export function ConnectDialog({
   const [ssl, setSsl] = useState(false);
   const [allowSelfSigned, setAllowSelfSigned] = useState(false);
   const [db, setDb] = useState('0');
+  const [environment, setEnvironment] = useState('');
   const [rememberPassword, setRememberPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -48,6 +49,7 @@ export function ConnectDialog({
     setSsl(config.ssl);
     setAllowSelfSigned(config.allowSelfSigned);
     setDb(String(config.db));
+    setEnvironment(config.environment ?? '');
     setRememberPassword(initialRememberPassword);
     setLocalError(null);
   }, [open, initialConfig, initialRememberPassword]);
@@ -81,6 +83,7 @@ export function ConnectDialog({
         ssl,
         allowSelfSigned,
         db: dbNumber,
+        environment: environment.trim(),
       },
       rememberPassword && password.length > 0,
     );
@@ -186,7 +189,33 @@ export function ConnectDialog({
               autoComplete="off"
             />
           </div>
-          <div className="flex flex-col justify-end gap-2 pb-1">
+          <div>
+            <label className="label" htmlFor="redis-environment">
+              Environment <span className="font-normal normal-case">(optional)</span>
+            </label>
+            <input
+              id="redis-environment"
+              className="field-mono"
+              list="redis-environment-options"
+              value={environment}
+              onChange={(event) => setEnvironment(event.target.value)}
+              placeholder="Stage/QA, Integration, Production…"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <datalist id="redis-environment-options">
+              <option value="Development" />
+              <option value="Stage/QA" />
+              <option value="Integration" />
+              <option value="Production" />
+            </datalist>
+            <p className="mt-1.5 text-xs text-slate-500">
+              A local label saved with this connection. It is never sent to Redis.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-end gap-2 pb-1">
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
@@ -211,7 +240,6 @@ export function ConnectDialog({
               </label>
             )}
           </div>
-        </div>
 
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input

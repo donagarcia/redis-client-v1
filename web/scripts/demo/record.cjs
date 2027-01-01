@@ -81,28 +81,30 @@ const CLIPS = [
     async script(c) {
       const p = c.page;
       await c.move(p.locator('#redis-host'));
-      await c.caption('Point the client at any Redis server — localhost, Docker, or managed.', 1400);
+      await c.caption('Point the client at any Redis server — localhost, Docker, or managed.', 1100);
       await c.typeInto(p.locator('#redis-host'), 'localhost', { delay: 90 });
       await c.typeInto(p.locator('#redis-port'), '6379', { delay: 100 });
-      await c.caption('Username, password, TLS, and a self-signed toggle are all optional.', 1200);
+      await c.caption('Label the connection by environment — Development, Stage/QA, Integration, or Production.', 800);
+      await c.typeInto(p.locator('#redis-environment'), 'Stage/QA', { delay: 90 });
+      await c.caption('Username, password, TLS, and a self-signed toggle are all optional.', 700);
       await c.move(p.locator('#redis-password'));
-      await c.sleep(1200);
+      await c.sleep(300);
       await c.move(p.getByRole('checkbox').first());
-      await c.caption('Credentials stay in this tab unless you opt in to remembering them.', 1600);
+      await c.caption('Credentials stay in this tab unless you opt in to remembering them.', 1100);
       await c.move(p.getByRole('button', { name: 'Connect', exact: true }));
-      await c.caption('Connect — keys stream in with SCAN, never a blocking KEYS call.', 700);
+      await c.caption('Connect — keys stream in with SCAN, never a blocking KEYS call.', 500);
       await c.click(p.getByRole('button', { name: 'Connect', exact: true }), { settle: 800 });
       await p.getByRole('listbox', { name: 'Keys' }).waitFor({ timeout: 10000 });
-      await c.sleep(700);
+      await c.sleep(300);
       await c.move(p.getByText(/localhost:6379/).first());
-      await c.caption('Server version, key count, and round-trip latency in the header.', 1500);
+      await c.caption('The header shows the environment label, server version, key count, and latency.', 1500);
       await c.move(p.locator('#db-select'));
-      await c.caption('Switch Redis databases from the header, and reopen Connection to change servers.', 1600);
+      await c.caption('Switch Redis databases from the header, and reopen Connection to change servers.', 1200);
       await c.click(p.getByRole('button', { name: 'Connection' }));
       await p.getByRole('heading', { name: 'Connect to Redis' }).waitFor();
-      await c.sleep(1000);
+      await c.sleep(500);
       await c.click(p.getByRole('button', { name: 'Cancel' }), { pause: 600 });
-      await c.caption('Reconnect any time — settings are saved locally.', 1600);
+      await c.caption('Reconnect any time — settings are saved locally.', 1100);
     },
   },
   {
@@ -129,14 +131,14 @@ const CLIPS = [
       await c.sleep(600);
       await c.caption('Rescan picks up keys written by other clients.', 700);
       await c.click(p.getByRole('button', { name: 'Rescan keys' }), { pause: 700 });
-      await c.typeInto(p.getByLabel('Key search pattern'), 'leader*', { delay: 95 });
+      await c.typeInto(p.getByLabel('Key search pattern'), 'demo*', { delay: 95 });
       await c.sleep(700);
-      await c.caption('Results update after a short debounce — there is no submit button.', 1200);
-      await c.move(option(p, /leaderboard/));
-      await c.sleep(1200);
-      await c.caption('Load more pages through the keyspace as large databases are scanned.', 1400);
+      await c.caption('Results update after a short debounce, and shared prefixes group into folders.', 1300);
+      await c.move(option(p, /demo:orders:2026:jan/));
+      await c.sleep(1000);
+      await c.caption('Load more pages through the keyspace as large databases are scanned.', 1300);
       await c.click(p.getByRole('button', { name: 'Clear search' }), { pause: 400, settle: 300 });
-      await c.caption('Clear the pattern and every key type is back in one list.', 900);
+      await c.caption('Clear the pattern and every key type returns, still grouped by prefix.', 900);
       await c.move(option(p, /queue:jobs/));
       await c.sleep(700);
       await c.caption('Pick any key to inspect it.', 1500);
@@ -462,6 +464,123 @@ const CLIPS = [
       await c.move(option(p, /user:1/));
       await c.sleep(500);
       await c.caption('Light by default, dark when you want it.', 1400);
+    },
+  },
+  {
+    id: '12-key-hierarchy',
+    title: '12 · Key hierarchy',
+    connected: true,
+    async script(c) {
+      const p = c.page;
+      await c.caption('A wildcard search such as demo* folds shared prefixes into folders.', 1100);
+      await c.typeInto(p.getByLabel('Key search pattern'), 'demo*', { delay: 90 });
+      await c.sleep(700);
+      await c.caption('Every result joins the demo folder instead of a flat list.', 1300);
+      await c.move(p.getByTitle('Collapse demo'));
+      await c.click(p.getByTitle('Collapse demo'), { pause: 500, settle: 300 });
+      await c.caption('Collapse a folder to hide everything beneath it.', 1300);
+      await c.click(p.getByTitle('Expand demo'), { pause: 500, settle: 300 });
+      await c.caption('Expand it again and shared segments nest at every level.', 1300);
+      await c.move(p.getByTitle('Collapse orders'));
+      await c.click(p.getByTitle('Collapse orders'), { pause: 400, settle: 300 });
+      await c.caption('Orders has its own subfolders for 2026 and 2025.', 1100);
+      await c.click(p.getByTitle('Expand orders'), { pause: 400, settle: 300 });
+      await c.caption('Colon, underscore, hyphen, and pipe separators stay distinct.', 1200);
+      await c.click(option(p, /demo:orders:2026:jan/), { pause: 250, settle: 300 });
+      await p.getByRole('heading', { level: 1, name: 'demo:orders:2026:jan' }).waitFor();
+      await c.caption('Nested keys open with their full name and unchanged value.', 1300);
+      await c.click(p.getByRole('button', { name: 'Clear search' }), { pause: 350, settle: 300 });
+      await c.caption('Clear the search and ordinary scans stay flat until keys share a prefix.', 1500);
+      await c.move(option(p, /user:1/));
+      await c.sleep(500);
+    },
+  },
+  {
+    id: '13-create-key',
+    title: '13 · Create key',
+    connected: true,
+    async script(c) {
+      const p = c.page;
+      await c.caption('Create a key without leaving the client.', 1000);
+      await c.click(p.getByRole('button', { name: 'New key' }));
+      await p.getByRole('heading', { name: 'New key' }).waitFor();
+      await c.caption('Choose string, hash, list, set, sorted set, or stream.', 800);
+      await c.typeInto(p.locator('#new-key-name'), 'app:feature:checkout', { delay: 65 });
+      await c.caption('Name the key using your team’s prefix convention.', 900);
+      await p.locator('#new-key-type').selectOption('hash');
+      await c.caption('Hash and stream keys ask for an initial field and value.', 1000);
+      await c.typeInto(p.locator('#new-key-field'), 'enabled', { delay: 70 });
+      await c.typeInto(p.locator('#new-key-value'), 'true', { delay: 80 });
+      await c.caption('Add an optional TTL with a preset or a custom value.', 900);
+      await c.click(p.getByRole('button', { name: '1h', exact: true }), { pause: 300, settle: 250 });
+      await c.caption('Creation is atomic — an existing key is never overwritten.', 900);
+      await c.click(p.getByRole('button', { name: 'Create key' }), { pause: 500, settle: 500 });
+      await p.getByRole('heading', { level: 1, name: 'app:feature:checkout' }).waitFor();
+      await c.caption('The new hash opens automatically with its field and expiry.', 1400);
+      await c.move(p.getByRole('heading', { level: 1 }));
+      await c.sleep(500);
+      await c.caption('The sidebar picks it up on the next scan.', 1200);
+    },
+  },
+  {
+    id: '14-rename-key',
+    title: '14 · Rename key',
+    connected: true,
+    async script(c) {
+      const p = c.page;
+      await c.click(option(p, /temp:key/), { pause: 250, settle: 300 });
+      await p.getByRole('heading', { level: 1, name: 'temp:key' }).waitFor();
+      await c.caption('Renaming a key keeps its value, type, and remaining TTL.', 1100);
+      await c.click(p.getByRole('button', { name: 'Rename key' }));
+      await p.getByRole('heading', { name: 'Rename key' }).waitFor();
+      await c.caption('The new name is checked against existing keys before anything changes.', 1000);
+      await c.typeInto(p.locator('#rename-key-name'), 'user:1', { delay: 80 });
+      await c.click(p.getByRole('button', { name: 'Rename', exact: true }), { pause: 400, settle: 500 });
+      await c.caption('A name that already exists is refused — nothing is overwritten.', 1300);
+      await c.click(p.getByRole('button', { name: 'Cancel' }), { pause: 350, settle: 300 });
+      await c.caption('Pick a fresh name instead.', 800);
+      await c.click(p.getByRole('button', { name: 'Rename key' }), { pause: 350, settle: 300 });
+      await p.getByRole('heading', { name: 'Rename key' }).waitFor();
+      await c.typeInto(p.locator('#rename-key-name'), 'temp:checkout:code', { delay: 70 });
+      await c.caption('The old key disappears and the new one stays selected.', 900);
+      await c.click(p.getByRole('button', { name: 'Rename', exact: true }), { pause: 500, settle: 500 });
+      await p.getByRole('heading', { level: 1, name: 'temp:checkout:code' }).waitFor();
+      await c.caption('Rename is atomic, and the countdown carries over to the new name.', 1500);
+      await c.move(p.getByRole('heading', { level: 1 }));
+      await c.sleep(600);
+      await c.caption('No copy, no leftover key — just a safe rename.', 1400);
+    },
+  },
+  {
+    id: '15-environments',
+    title: '15 · Environments',
+    connected: false,
+    async script(c) {
+      const p = c.page;
+      await c.caption('Give each saved connection an optional environment label.', 1100);
+      await c.typeInto(p.locator('#redis-host'), 'localhost', { delay: 85 });
+      await c.typeInto(p.locator('#redis-port'), '6379', { delay: 95 });
+      await c.typeInto(p.locator('#redis-environment'), 'Stage/QA', { delay: 85 });
+      await c.caption('Use your team’s names: Development, Stage/QA, Integration, or Production.', 1300);
+      await c.caption('The label is stored locally with the connection — never sent to Redis.', 900);
+      await c.click(p.getByRole('button', { name: 'Connect', exact: true }), { pause: 500, settle: 700 });
+      await p.getByRole('listbox', { name: 'Keys' }).waitFor({ timeout: 10000 });
+      await c.move(p.getByText(/localhost:6379/).first());
+      await c.caption('The header shows Stage/QA beside the host and port.', 1500);
+      await c.click(p.getByRole('button', { name: 'Connection' }));
+      await p.getByRole('heading', { name: 'Connect to Redis' }).waitFor();
+      await c.caption('Reopen Connection to relabel it for another environment.', 900);
+      await c.typeInto(p.locator('#redis-environment'), 'Integration', { delay: 85 });
+      await c.click(p.getByRole('button', { name: 'Connect', exact: true }), { pause: 500, settle: 700 });
+      await p.getByRole('listbox', { name: 'Keys' }).waitFor({ timeout: 10000 });
+      await c.move(p.getByText(/localhost:6379/).first());
+      await c.caption('Stage/QA becomes Integration and saves with the config.', 1300);
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await p.getByRole('listbox', { name: 'Keys' }).waitFor({ timeout: 15000 });
+      await c.caption('Reload the page and the environment label is still there.', 1400);
+      await c.move(p.getByText(/localhost:6379/).first());
+      await c.sleep(800);
+      await c.caption('Saved per connection for quicker, less error-prone switching.', 1400);
     },
   },
 ];

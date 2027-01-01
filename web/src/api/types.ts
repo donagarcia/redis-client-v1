@@ -11,6 +11,8 @@ export interface ConnectionConfig {
   ssl: boolean;
   allowSelfSigned: boolean;
   db: number;
+  /** Optional local label (for example Stage/QA, Integration, Production) saved with the connection. */
+  environment?: string;
 }
 
 export interface ConnectInfo {

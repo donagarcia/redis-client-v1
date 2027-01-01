@@ -54,6 +54,7 @@ interface SavedConnection {
   ssl: boolean;
   allowSelfSigned: boolean;
   db: number;
+  environment?: string;
   rememberPassword: boolean;
   password?: string;
 }
@@ -71,6 +72,7 @@ export const DEFAULT_CONNECTION: ConnectionConfig = {
   ssl: false,
   allowSelfSigned: false,
   db: 0,
+  environment: '',
 };
 
 export function loadSavedConnection(): SavedConnectionResult | null {
@@ -90,6 +92,7 @@ export function loadSavedConnection(): SavedConnectionResult | null {
         ssl: saved.ssl === true,
         allowSelfSigned: saved.allowSelfSigned === true,
         db: typeof saved.db === 'number' ? saved.db : 0,
+        environment: typeof saved.environment === 'string' ? saved.environment : '',
       },
     };
   } catch {
@@ -105,6 +108,7 @@ export function saveConnection(config: ConnectionConfig, rememberPassword: boole
     ssl: config.ssl,
     allowSelfSigned: config.allowSelfSigned,
     db: config.db,
+    environment: config.environment?.trim() ?? '',
     rememberPassword,
     password: rememberPassword ? config.password : undefined,
   };
