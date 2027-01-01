@@ -1,0 +1,7 @@
+node_modules
+dist
+recordings
+e2e
+scripts
+.git
+.dockerignore

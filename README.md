@@ -8,6 +8,8 @@ Built with **ASP.NET Core (.NET 10)** + **StackExchange.Redis** on the API side 
 
 Want a tour first? [Demo videos](#demo-videos) covers every major feature in 16 scripted 30-second clips you can regenerate locally.
 
+Deploying it for a team? See the [Production deployment guide](docs/PRODUCTION_DEPLOYMENT.md).
+
 ## What it does
 
 | Area | Capability |
@@ -53,6 +55,10 @@ web/                        React + Vite UI
   e2e/smoke.cjs               Playwright end-to-end smoke test
   scripts/demo/               Scripted 30-second demo-video recorder, voice-over narrator, and Redis seed
 scripts/dev-up.sh           One-command local start: Redis + API + UI
+compose.prod.yml            Hardened API + web container stack for shared/internal deployments
+web/Dockerfile, web/nginx.conf  Production UI image and its reverse-proxy config
+.env.production.example     Example environment settings for compose.prod.yml
+docs/PRODUCTION_DEPLOYMENT.md  TLS/auth ingress, hardening, operations, troubleshooting
 docs/demo-videos/           Pre-recorded 30-second demo clips linked from this README
 ```
 
@@ -91,6 +97,18 @@ npm run dev
 </details>
 
 To try the production bundle instead, run `npm run build && npm run preview` in `web/` (preview serves on `:4173`; add `-- --port 5174` to reuse the API proxy port).
+
+## Production deployment
+
+For a shared internal deployment, `compose.prod.yml` runs the API and a production nginx image for the UI, with only nginx bound to `127.0.0.1:8080` and `/api` proxied internally. It has **no built-in authentication** — put an authenticating TLS ingress in front of it and never expose it publicly.
+
+```bash
+cp .env.production.example .env   # set ALLOWED_HOSTS to your public DNS name
+docker compose -f compose.prod.yml up -d --build
+curl -fsS http://127.0.0.1:8080/health
+```
+
+The full guide covers ingress/TLS options, image publishing, configuration, network and Redis hardening, monitoring, updates, and troubleshooting: [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md).
 
 ## API
 
