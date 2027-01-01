@@ -103,7 +103,7 @@ Errors come back as `{ "error": "..." }` with a non-2xx status.
 
 ## Smoke test
 
-`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, theme behavior (light default, metadata updates, persistence across reload, pre-paint dark application, and fallback for invalid stored values), and that the browser reports no console errors.
+`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, theme behavior (light default, metadata updates, persistence across reload, pre-paint dark application, and fallback for invalid stored values), and that the browser reports no console errors. It currently runs **28 checks** and prints a `SMOKE OK — 28 checks passed` summary on success.
 
 The test is self-contained: it flushes the target database and seeds its own fixtures (two hashes, strings, list, set, sorted set, stream, and a TTL key) before launching the browser, so it passes on a clean Redis and is unaffected by other scripts that flush the database.
 
