@@ -83,6 +83,8 @@ function seedFixtures() {
     ['ZADD', 'leaderboard', '10', 'alice', '20', 'bob'],
     ['XADD', 'events', '*', 'event', 'signup'],
     ['SET', 'temp:key', 'temporary', 'EX', '600'],
+    ['SET', 'app:test:2026', 'v2026'],
+    ['SET', 'app:test:2027', 'v2027'],
   ];
   for (const command of commands) redisCli(...command);
   console.log(`Seeded ${commands.length} smoke fixtures into db 0.`);
@@ -154,6 +156,21 @@ async function main() {
     assert(optionCount === 2, `expected 2 user:* keys, saw ${optionCount}`);
     assert((await keys().getByRole('option', { name: /leaderboard/ }).count()) === 0, 'non-matching key still visible');
     ok('pattern search filters keys with SCAN MATCH');
+
+    // 2b. Prefix search groups matching keys under a collapsible folder.
+    await search.fill('app:test*');
+    const appGroup = keys().getByRole('button', { name: /^app:test/ });
+    await appGroup.waitFor({ timeout: 8000 });
+    assert((await appGroup.getAttribute('aria-expanded')) === 'true', 'group should start expanded');
+    const groupedOptions = keys().getByRole('option', { name: /^app:test:/ });
+    await groupedOptions.first().waitFor({ timeout: 8000 });
+    assert((await groupedOptions.count()) === 2, 'expected both app:test:* keys in the group');
+    await appGroup.click();
+    assert((await appGroup.getAttribute('aria-expanded')) === 'false', 'group should collapse on click');
+    assert((await keys().getByRole('option', { name: /^app:test:/ }).count()) === 0, 'collapsed group should hide children');
+    await appGroup.click();
+    await keys().getByRole('option', { name: 'app:test:2027' }).waitFor({ timeout: 8000 });
+    ok('app:test* search groups keys under app:test and collapses/expands');
 
     // 3. Type filter.
     await search.fill('');

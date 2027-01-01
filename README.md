@@ -12,7 +12,7 @@ Want a tour first? [Demo videos](#demo-videos) covers every major feature in 12 
 
 | Area | Capability |
 | --- | --- |
-| Key browsing | Cursor-based `SCAN` (never `KEYS *`), pattern search with debounce, filter by Redis type, load-more paging, "Rescan" button to pick up external changes |
+| Key browsing | Cursor-based `SCAN` (never `KEYS *`), pattern search with debounce, matching keys grouped into collapsible prefix folders (e.g. `app:test*` groups `app:test:2026` and `app:test:2027` under `app:test`), filter by Redis type, load-more paging, "Rescan" button to pick up external changes |
 | Key summary | Type badge, TTL pill (updates every second), server DB size / version / latency after connecting |
 | Create key | "New" button in the sidebar creates a `string`, `hash`, `list`, `set`, `zset`, or `stream` key with an optional TTL. Creation is atomic and refuses to overwrite an existing key; the new key opens automatically |
 | Rename key | Pencil button beside the key name renames it without overwriting an existing destination; value, type, and remaining TTL move with the key and it stays selected |
@@ -113,9 +113,18 @@ Errors come back as `{ "error": "..." }` with a non-2xx status.
 dotnet test
 ```
 
+Frontend unit tests for key grouping live in `web/tests/groupKeys.test.mjs` and use Node's built-in test runner (no browser or Redis needed):
+
+```bash
+cd web
+npm run test:unit
+```
+
+They cover wildcard-scope grouping (including a single match under `app:test*`), trailing separators, keys outside the searched scope, first-seen ordering, deep keys, exact searches, and empty scans.
+
 ## Smoke test
 
-`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, theme behavior (light default, metadata updates, persistence across reload, pre-paint dark application, and fallback for invalid stored values), and that the browser reports no console errors. It currently runs **28 checks** and prints a `SMOKE OK — 28 checks passed` summary on success.
+`web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, theme behavior (light default, metadata updates, persistence across reload, pre-paint dark application, and fallback for invalid stored values), and that the browser reports no console errors. It currently runs **29 checks** and prints a `SMOKE OK — 29 checks passed` summary on success.
 
 The test is self-contained: it flushes the target database and seeds its own fixtures (two hashes, strings, list, set, sorted set, stream, and a TTL key) before launching the browser, so it passes on a clean Redis and is unaffected by other scripts that flush the database.
 

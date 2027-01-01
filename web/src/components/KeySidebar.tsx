@@ -1,6 +1,8 @@
-import { AlertCircle, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, ChevronDown, ChevronRight, Folder, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react';
 import type { KeySummary, TypeFilter } from '../api/types';
 import { cn, TYPE_META } from '../lib/format';
+import { groupKeys, rowLabel } from '../lib/groupKeys';
 import { TtlPill } from './TtlPill';
 
 const TYPE_OPTIONS: Array<{ value: TypeFilter; label: string }> = [
@@ -48,6 +50,62 @@ export function KeySidebar({
   readAt,
   loadedOnce,
 }: KeySidebarProps) {
+  const entries = useMemo(() => groupKeys(keys, pattern), [keys, pattern]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setCollapsedGroups(new Set());
+  }, [pattern, typeFilter]);
+
+  const toggleGroup = (id: string) => {
+    setCollapsedGroups((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const renderKeyRow = (item: KeySummary, groupLabel?: string) => {
+    const selected = item.key === selectedKey;
+    const meta = TYPE_META[item.type] ?? { label: item.type, short: item.type.toUpperCase().slice(0, 4), badge: 'bg-slate-100 text-slate-600 ring-slate-500/20' };
+    return (
+      <li key={item.key}>
+        <button
+          type="button"
+          role="option"
+          aria-selected={selected}
+          aria-label={item.key}
+          onClick={() => onSelect(item.key)}
+          className={cn(
+            'group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors',
+            selected ? 'bg-teal-50 ring-1 ring-teal-600/20 ring-inset' : 'hover:bg-slate-50',
+          )}
+        >
+          <span
+            title={meta.label}
+            className={cn(
+              'inline-flex w-10 shrink-0 items-center justify-center rounded-md px-1 py-0.5 text-[10px] font-bold tracking-wide ring-1 ring-inset',
+              meta.badge,
+            )}
+          >
+            {meta.short}
+          </span>
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate font-mono text-[13px]',
+              selected ? 'font-medium text-teal-900' : 'text-slate-700',
+            )}
+            title={item.key}
+          >
+            {rowLabel(item, groupLabel)}
+          </span>
+          {item.pttlMs >= 0 && <TtlPill pttlMs={item.pttlMs} readAt={readAt} compact />}
+        </button>
+      </li>
+    );
+  };
+
   return (
     <aside className="flex h-full min-h-0 w-full flex-col border-r border-slate-200 bg-white">
       <div className="shrink-0 space-y-2 border-b border-slate-100 p-3">
@@ -175,41 +233,51 @@ export function KeySidebar({
 
         {keys.length > 0 && (
           <ul className="space-y-0.5" role="listbox" aria-label="Keys">
-            {keys.map((item) => {
-              const selected = item.key === selectedKey;
-              const meta = TYPE_META[item.type] ?? { label: item.type, short: item.type.toUpperCase().slice(0, 4), badge: 'bg-slate-100 text-slate-600 ring-slate-500/20' };
+            {entries.map((entry) => {
+              if (entry.kind === 'key') return renderKeyRow(entry.summary);
+
+              const collapsed = collapsedGroups.has(entry.id);
+              const hasSelected = entry.keys.some((item) => item.key === selectedKey);
               return (
-                <li key={item.key}>
+                <li key={entry.id}>
                   <button
                     type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onClick={() => onSelect(item.key)}
+                    aria-expanded={!collapsed}
+                    onClick={() => toggleGroup(entry.id)}
                     className={cn(
-                      'group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors',
-                      selected ? 'bg-teal-50 ring-1 ring-teal-600/20 ring-inset' : 'hover:bg-slate-50',
+                      'flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left transition-colors',
+                      hasSelected ? 'bg-teal-50/60' : 'hover:bg-slate-50',
                     )}
+                    title={`${collapsed ? 'Expand' : 'Collapse'} ${entry.label}`}
                   >
-                    <span
-                      title={meta.label}
-                      className={cn(
-                        'inline-flex w-10 shrink-0 items-center justify-center rounded-md px-1 py-0.5 text-[10px] font-bold tracking-wide ring-1 ring-inset',
-                        meta.badge,
-                      )}
-                    >
-                      {meta.short}
-                    </span>
+                    {collapsed ? (
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    )}
+                    <Folder className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                     <span
                       className={cn(
-                        'min-w-0 flex-1 truncate font-mono text-[13px]',
-                        selected ? 'font-medium text-teal-900' : 'text-slate-700',
+                        'min-w-0 flex-1 truncate font-mono text-[13px] font-medium',
+                        hasSelected ? 'text-teal-900' : 'text-slate-700',
                       )}
-                      title={item.key}
+                      title={`${entry.label}:`}
                     >
-                      {item.key}
+                      {entry.label}
                     </span>
-                    {item.pttlMs >= 0 && <TtlPill pttlMs={item.pttlMs} readAt={readAt} compact />}
+                    <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-500">
+                      {entry.keys.length}
+                    </span>
                   </button>
+                  {!collapsed && (
+                    <ul
+                      role="group"
+                      aria-label={entry.label}
+                      className="mt-0.5 ml-2 space-y-0.5 border-l border-slate-200 pl-1.5"
+                    >
+                      {entry.keys.map((item) => renderKeyRow(item, entry.label))}
+                    </ul>
+                  )}
                 </li>
               );
             })}

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test:unit": "node --test tests/*.test.mjs",
     "preview": "vite preview",
     "smoke": "node e2e/smoke.cjs",
     "demo:seed": "node scripts/demo/seed.cjs",
