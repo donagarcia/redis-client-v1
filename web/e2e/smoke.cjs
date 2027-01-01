@@ -127,8 +127,22 @@ async function main() {
     ok('connected and key list loaded');
 
     // Theme defaults to light on a fresh browser context.
-    assert(!(await page.evaluate(() => document.documentElement.classList.contains('dark'))), 'dark mode was active by default');
     await page.getByRole('button', { name: 'Switch to dark mode' }).waitFor({ timeout: 5000 });
+    const defaultTheme = await page.evaluate(() => ({
+      dark: document.documentElement.classList.contains('dark'),
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      colorScheme: document.documentElement.style.colorScheme,
+      metaTheme: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+      stored: localStorage.getItem('redis-client-theme'),
+    }));
+    assert(
+      !defaultTheme.dark &&
+        defaultTheme.bodyBg === 'rgb(248, 250, 252)' &&
+        defaultTheme.colorScheme === 'light' &&
+        defaultTheme.metaTheme === '#f8fafc' &&
+        defaultTheme.stored === 'light',
+      `unexpected default theme: ${JSON.stringify(defaultTheme)}`,
+    );
     ok('light mode is the default');
 
     // 2. Search narrows the list.
@@ -327,25 +341,85 @@ async function main() {
     await page.getByRole('heading', { level: 1, name: 'user:1' }).waitFor({ timeout: 8000 });
     await page.screenshot({ path: path.join(SHOTS, '09-desktop.png'), fullPage: false });
 
-    // 14. Theme toggle switches to dark and back, updating document state and storage.
+    // 14. Theme toggle switches to dark, updates metadata, and persists across reload.
+    const readTheme = () =>
+      page.evaluate(() => ({
+        dark: document.documentElement.classList.contains('dark'),
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        colorScheme: document.documentElement.style.colorScheme,
+        metaTheme: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+        stored: localStorage.getItem('redis-client-theme'),
+        toggleLabel: document.querySelector('button[aria-label^="Switch to"]')?.getAttribute('aria-label'),
+      }));
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     await page.waitForTimeout(250);
-    const darkState = await page.evaluate(() => ({
-      dark: document.documentElement.classList.contains('dark'),
-      bodyBg: getComputedStyle(document.body).backgroundColor,
-      stored: localStorage.getItem('redis-client-theme'),
-    }));
-    assert(darkState.dark && darkState.bodyBg === 'rgb(11, 18, 32)' && darkState.stored === 'dark', `dark toggle did not apply: ${JSON.stringify(darkState)}`);
+    const darkState = await readTheme();
+    assert(
+      darkState.dark &&
+        darkState.bodyBg === 'rgb(11, 18, 32)' &&
+        darkState.colorScheme === 'dark' &&
+        darkState.metaTheme === '#0b1220' &&
+        darkState.stored === 'dark' &&
+        darkState.toggleLabel === 'Switch to light mode',
+      `dark toggle did not apply: ${JSON.stringify(darkState)}`,
+    );
     await page.screenshot({ path: path.join(SHOTS, '10-dark.png') });
+    ok('theme toggle switches to dark and updates document metadata/storage');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Select a key to inspect it' }).waitFor({ timeout: 10000 });
+    const reloadedState = await readTheme();
+    assert(
+      reloadedState.dark &&
+        reloadedState.bodyBg === 'rgb(11, 18, 32)' &&
+        reloadedState.stored === 'dark' &&
+        reloadedState.toggleLabel === 'Switch to light mode',
+      `dark theme did not persist across reload: ${JSON.stringify(reloadedState)}`,
+    );
+    ok('dark theme persists across reload');
+
+    // The inline head script applies the dark class before the app bundle runs.
+    const bootPage = await context.newPage();
+    await bootPage.route('**/*', (route) =>
+      route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+    );
+    await bootPage.goto(BASE, { waitUntil: 'domcontentloaded' });
+    const bootState = await bootPage.evaluate(() => ({
+      dark: document.documentElement.classList.contains('dark'),
+      colorScheme: document.documentElement.style.colorScheme,
+    }));
+    await bootPage.close();
+    assert(bootState.dark && bootState.colorScheme === 'dark', `theme was not applied before app scripts: ${JSON.stringify(bootState)}`);
+    ok('saved dark theme is applied before the app bundle executes');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Select a key to inspect it' }).waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: 'Switch to light mode' }).click();
     await page.waitForTimeout(250);
-    const lightState = await page.evaluate(() => ({
-      dark: document.documentElement.classList.contains('dark'),
-      bodyBg: getComputedStyle(document.body).backgroundColor,
-      stored: localStorage.getItem('redis-client-theme'),
-    }));
-    assert(!lightState.dark && lightState.bodyBg === 'rgb(248, 250, 252)' && lightState.stored === 'light', `light toggle did not restore: ${JSON.stringify(lightState)}`);
-    ok('theme toggle switches light <-> dark and persists the choice');
+    const lightState = await readTheme();
+    assert(
+      !lightState.dark &&
+        lightState.bodyBg === 'rgb(248, 250, 252)' &&
+        lightState.colorScheme === 'light' &&
+        lightState.metaTheme === '#f8fafc' &&
+        lightState.stored === 'light' &&
+        lightState.toggleLabel === 'Switch to dark mode',
+      `light toggle did not restore: ${JSON.stringify(lightState)}`,
+    );
+    ok('theme toggle switches back to light');
+
+    // Unknown stored values fall back to the light default.
+    await page.evaluate(() => localStorage.setItem('redis-client-theme', 'sepia'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Select a key to inspect it' }).waitFor({ timeout: 10000 });
+    const fallbackState = await readTheme();
+    assert(
+      !fallbackState.dark &&
+        fallbackState.bodyBg === 'rgb(248, 250, 252)' &&
+        fallbackState.stored === 'light',
+      `unknown stored theme did not fall back to light: ${JSON.stringify(fallbackState)}`,
+    );
+    ok('unknown stored theme falls back to the light default');
 
     assert(pageErrors.length === 0, `browser reported errors:\n${pageErrors.join('\n')}`);
     ok('no console or page errors');
