@@ -114,3 +114,7 @@ The smoke test is not run in CI because it needs a live Redis instance and a bro
 - Scan paging uses `SCAN`, so keys can shift between pages while data changes; press "Rescan" for a fresh view.
 - Streams are read-only in v1.
 - A connection to a Redis Cluster or Sentinel is not handled specially in v1.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
