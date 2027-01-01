@@ -66,3 +66,35 @@ jobs:
           tags: ${{ matrix.image }}:ci
           cache-from: type=gha,scope=${{ matrix.scope }}
           cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
+
+  docker-smoke:
+    name: Docker smoke test
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/RedisClient.Api/Dockerfile
+          push: false
+          load: true
+          tags: redis-client-api:local
+          provenance: false
+          cache-from: type=gha,scope=api
+      - name: Build Web image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: redis-client-web:local
+          provenance: false
+          cache-from: type=gha,scope=web
+      - name: Run container smoke test
+        env:
+          SMOKE_SKIP_BUILD: "1"
+        run: ./scripts/smoke-containers.sh

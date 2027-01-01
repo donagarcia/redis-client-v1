@@ -51,7 +51,7 @@ Prerequisites: Docker Engine with Compose v2, a DNS name, a way to terminate TLS
    # Edit .env: set ALLOWED_HOSTS to the public DNS name, e.g. redis.example.internal
    ```
 
-   `ALLOWED_HOSTS` must match the `Host` header forwarded by your ingress. It accepts a comma-separated list. Leaving it as `*` disables host filtering and is only appropriate for a quick trial.
+   `ALLOWED_HOSTS` must match the `Host` header forwarded by your ingress. It accepts a semicolon-separated list (ASP.NET Core format, e.g. `redis.example.internal;redis.internal`). Leaving it as `*` disables host filtering and is only appropriate for a quick trial.
 
 2. Build and start:
 
@@ -135,13 +135,13 @@ docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d --no-build
 ```
 
-The repository's CI builds the API, runs the web unit tests and production build, validates `compose.prod.yml`, and builds both production container images with Buildx; it does not publish or push images yet. Add registry login and a push step to `.github/workflows/ci.yml` if you want automated image publishing.
+The repository's CI builds the API, runs the web unit tests and production build, validates `compose.prod.yml`, builds both production container images with Buildx, and smoke-tests the running stack (with an ephemeral Redis) via `scripts/smoke-containers.sh`; it does not publish or push images yet. Add registry login and a push step to `.github/workflows/ci.yml` if you want automated image publishing.
 
 ## Configuration reference
 
 | Setting | Where | Notes |
 | --- | --- | --- |
-| `ALLOWED_HOSTS` | `.env` → API `AllowedHosts` | Public DNS name(s) forwarded as `Host`; set this in production. |
+| `ALLOWED_HOSTS` | `.env` → API `AllowedHosts` | Public DNS name(s) forwarded as `Host`, separated by semicolons (e.g. `app.example.com;app.internal`); set this in production. |
 | `API_IMAGE`, `WEB_IMAGE` | `.env` | Pin registry digests, or omit to use/build `*-local` images. |
 | `ASPNETCORE_ENVIRONMENT` | `compose.prod.yml` | `Production`. |
 | `ASPNETCORE_HTTP_PORTS` | `compose.prod.yml` | `8080`, internal container port. |
