@@ -38,6 +38,7 @@ web/                        React + Vite UI
   src/api/                    Typed fetch client for the API
   e2e/smoke.cjs               Playwright end-to-end smoke test
   scripts/demo/               Scripted 30-second demo-video recorder + Redis seed
+docs/demo-videos/           Pre-recorded 30-second demo clips linked from this README
 ```
 
 The browser never talks to Redis directly. Each API request carries its own connection details; the API keeps a connection multiplexer per server and never persists credentials.
@@ -104,21 +105,21 @@ The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point 
 
 ## Demo videos
 
-`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions and a highlighted click cursor; no audio.
+`web/scripts/demo/` records a series of 30-second, 1440x900 MP4 clips — one per major feature — by driving the real UI with Playwright and transcoding with FFmpeg. Each clip carries burned-in captions and a highlighted click cursor; no audio. The pre-recorded MP4s are checked in under [`docs/demo-videos/`](docs/demo-videos/) — click any clip name below to play it.
 
-| Clip | Covers |
-|---|---|
-| `00-overview.mp4` | End-to-end tour: browse, JSON format, TTL, delete guard |
-| `01-connect-to-redis.mp4` | Connection dialog, header details, database switch |
-| `02-search-and-filter-keys.mp4` | Pattern search, type filter, rescan, paging |
-| `03-strings.mp4` | Read, edit, JSON format, save |
-| `04-hashes.mp4` | Edit field, set field, guarded delete |
-| `05-lists.mp4` | Edit item, push head/tail, guarded delete |
-| `06-sets.mp4` | Add member (button or Enter), two-step remove |
-| `07-sorted-sets.mp4` | Update score, add member, guarded remove |
-| `08-streams.mp4` | Read-only stream entries, scrolling, refresh |
-| `09-expiration-ttl.mp4` | Presets, no expiration (PERSIST), custom TTL |
-| `10-delete-safety.mp4` | Cancel path, locked Delete until the exact key is typed |
+| Clip | Length | Covers |
+|---|---|---|
+| [`00-overview.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/00-overview.mp4) | 30s | End-to-end tour: browse, JSON format, TTL, delete guard |
+| [`01-connect-to-redis.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/01-connect-to-redis.mp4) | 30s | Connection dialog, header details, database switch |
+| [`02-search-and-filter-keys.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/02-search-and-filter-keys.mp4) | 30s | Pattern search, type filter, rescan, paging |
+| [`03-strings.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/03-strings.mp4) | 30s | Read, edit, JSON format, save |
+| [`04-hashes.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/04-hashes.mp4) | 30s | Edit field, set field, guarded delete |
+| [`05-lists.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/05-lists.mp4) | 30s | Edit item, push head/tail, guarded delete |
+| [`06-sets.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/06-sets.mp4) | 30s | Add member (button or Enter), two-step remove |
+| [`07-sorted-sets.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/07-sorted-sets.mp4) | 30s | Update score, add member, guarded remove |
+| [`08-streams.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/08-streams.mp4) | 30s | Read-only stream entries, scrolling, refresh |
+| [`09-expiration-ttl.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/09-expiration-ttl.mp4) | 30s | Presets, no expiration (PERSIST), custom TTL |
+| [`10-delete-safety.mp4`](https://github.com/donagarcia/redis-client-v1/raw/main/docs/demo-videos/10-delete-safety.mp4) | 30s | Cancel path, locked Delete until the exact key is typed |
 
 ```bash
 # API on :5195, web dev server on :5174, Redis container + ffmpeg on PATH
