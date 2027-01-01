@@ -1,10 +1,10 @@
 /* End-to-end smoke test for the Redis Client UI.
  *
  * Usage:
- *   npm run smoke            (requires API on :5195 and web dev server on :5173)
+ *   npm run smoke            (requires API on :5195 and web dev server on :5174)
  *
  * Environment overrides:
- *   SMOKE_URL            default http://localhost:5173
+ *   SMOKE_URL            default http://localhost:5174
  *   SMOKE_REDIS_HOST     default localhost
  *   SMOKE_REDIS_PORT     default 6379
  *   SMOKE_REDIS_CONTAINER  Docker container name for redis-cli verification
@@ -50,7 +50,7 @@ function findChromium() {
 }
 
 const { chromium } = loadPlaywright();
-const BASE = process.env.SMOKE_URL || 'http://localhost:5173';
+const BASE = process.env.SMOKE_URL || 'http://localhost:5174';
 const REDIS_HOST = process.env.SMOKE_REDIS_HOST || 'localhost';
 const REDIS_PORT = process.env.SMOKE_REDIS_PORT || '6379';
 const CONTAINER = process.env.SMOKE_REDIS_CONTAINER ?? 'redis-client-test';

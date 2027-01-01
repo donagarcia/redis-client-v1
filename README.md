@@ -1,5 +1,7 @@
 # redis-client-v1
 
+[![CI](https://github.com/donagarcia/redis-client-v1/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/donagarcia/redis-client-v1/actions/workflows/ci.yml)
+
 A fast, local-first Redis inspector and editor. Point it at a Redis server, search keys by pattern or type, read values of any type, and make small operational changes — edit values, change expirations, delete keys — without the usual client ceremony.
 
 Built with **ASP.NET Core (.NET 10)** + **StackExchange.Redis** on the API side and **React 19 + TypeScript + Vite + Tailwind CSS 4** on the UI.
@@ -56,6 +58,8 @@ npm run dev
 
 Open http://localhost:5174, enter `localhost` / `6379`, and connect.
 
+To try the production bundle instead, run `npm run build && npm run preview` in `web/` (preview serves on :4173; add `-- --port 5174` to reuse the API proxy port).
+
 ## API
 
 All endpoints are `POST` and accept JSON. Every request includes a `connection` object:
@@ -86,14 +90,23 @@ Errors come back as `{ "error": "..." }` with a non-2xx status.
 `web/e2e/smoke.cjs` drives the real UI in headless Chromium against the API and a Redis container. It verifies search, type filters, every editor's read/edit/add/delete round-trip **against Redis itself** via `redis-cli`, TTL changes, the delete-key guard, rescanning, mobile navigation, and that the browser reports no console errors.
 
 ```bash
-# API on :5195 and web dev server running (default SMOKE_URL is http://localhost:5173)
+# API on :5195 and web dev server running on :5174 (the smoke test's default URL)
 cd web
-SMOKE_URL=http://localhost:5174 SMOKE_REDIS_CONTAINER=redis-client-test npm run smoke
+SMOKE_REDIS_CONTAINER=redis-client-test npm run smoke
 ```
 
 Environment overrides: `SMOKE_URL`, `SMOKE_REDIS_HOST`, `SMOKE_REDIS_PORT`, `SMOKE_REDIS_CONTAINER` (empty string skips direct Redis checks), `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_CHROMIUM`, `SMOKE_SCREENSHOTS`.
 
 The smoke test flushes and reseeds the target Redis database (`FLUSHDB`). Point it at a throwaway instance.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests, with two jobs:
+
+- **API build** — `dotnet restore` + `dotnet build -c Release` on .NET 10
+- **Web build** — `npm ci` + `npm run build` (TypeScript check + Vite production build) on Node 22
+
+The smoke test is not run in CI because it needs a live Redis instance and a browser; run it locally against a throwaway Redis as described above.
 
 ## Notes and limits
 
