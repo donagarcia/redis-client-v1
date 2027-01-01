@@ -12,13 +12,23 @@ Deploying it for a team? See the [Production deployment guide](docs/PRODUCTION_D
 
 ## Screenshots
 
-| **Light mode: key browser and hash editor** | **Light mode: nested key hierarchy** |
-| --- | --- |
-| ![Light mode showing the user:1 hash and Stage/QA connection](docs/screenshots/light-overview.png) | ![Light mode showing demo* keys grouped into nested folders](docs/screenshots/light-key-hierarchy.png) |
-| **Dark mode: formatted JSON** | **Delete guard: type the exact key name** |
-| ![Dark mode showing pretty-printed JSON for config:json](docs/screenshots/dark-json-editor.png) | ![Delete dialog requesting the exact key name before enabling delete](docs/screenshots/delete-confirmation.png) |
+All four are captured from the deterministic demo seed with `npm run demo:screenshots` from `web/` while the local stack is running. They are shown full width so the 1120x720 UI captures stay readable.
 
-All four are captured from the deterministic demo seed with `npm run demo:screenshots` from `web/` while the local stack is running.
+**Light mode: key browser and hash editor**
+
+![Light mode showing the user:1 hash and Stage/QA connection](docs/screenshots/light-overview.png)
+
+**Light mode: nested key hierarchy**
+
+![Light mode showing demo* keys grouped into nested folders](docs/screenshots/light-key-hierarchy.png)
+
+**Dark mode: formatted JSON**
+
+![Dark mode showing pretty-printed JSON for config:json](docs/screenshots/dark-json-editor.png)
+
+**Delete guard: type the exact key name**
+
+![Delete dialog requesting the exact key name before enabling delete](docs/screenshots/delete-confirmation.png)
 
 ## What it does
 

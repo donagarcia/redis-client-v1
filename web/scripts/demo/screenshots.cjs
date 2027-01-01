@@ -4,7 +4,9 @@
  *   npm run demo:screenshots   (requires API on :5195, web dev server on :5174,
  *                              and the demo Redis container from scripts/dev-up.sh)
  *
- * Output: docs/screenshots/*.png — 1440x900, light and dark themes.
+ * Output: docs/screenshots/*.png — 1120x720, light and dark themes. The
+ * narrower viewport keeps the 14px UI type legible when README renders the
+ * images at full width (a 1440px capture is too small in a two-column table).
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -31,7 +33,7 @@ async function main() {
 
   try {
     const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
+      viewport: { width: 1120, height: 720 },
       colorScheme: 'light',
       deviceScaleFactor: 1,
     });
